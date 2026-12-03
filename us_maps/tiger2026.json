@@ -1,0 +1,69 @@
+{
+  "provider": "U.S. Census Bureau",
+  "product": "2026 TIGER/Line Shapefiles",
+  "boundary_date": "2026-01-01",
+  "release_date": "2026-10-14",
+  "source_crs": "EPSG:4269",
+  "documentation": "https://www.census.gov/geographies/mapping-files/2026/geo/tiger-line-file.html",
+  "attribution": "Source: U.S. Census Bureau, 2026 TIGER/Line Shapefiles. Boundaries are for statistical use. Maps selected features and derived county relationships.",
+  "expected_counts": {
+    "11": {
+      "state": 1,
+      "county": 1,
+      "place": 1
+    },
+    "24": {
+      "state": 1,
+      "county": 24,
+      "place": 536
+    },
+    "51": {
+      "state": 1,
+      "county": 133,
+      "place": 700
+    }
+  },
+  "reviewed_geometry_issues": {},
+  "files": [
+    {
+      "filename": "tl_2026_11_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_11_place.zip",
+      "layer": "place",
+      "scope": "11",
+      "bytes": 86352,
+      "sha256": "0e1651467acd633ff76ad46c151002f8420d44731f7d8cd6e58e1a1efb426fc0"
+    },
+    {
+      "filename": "tl_2026_24_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_24_place.zip",
+      "layer": "place",
+      "scope": "24",
+      "bytes": 2743995,
+      "sha256": "55fe4f40bfed7141fe9a683354918e26813833abf4d9602cf9c938b852c55c30"
+    },
+    {
+      "filename": "tl_2026_51_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_51_place.zip",
+      "layer": "place",
+      "scope": "51",
+      "bytes": 3874793,
+      "sha256": "ef4b56daff25a287e57583c4c24e934a25ba7e3430f25defbe21c13754883a40"
+    },
+    {
+      "filename": "tl_2026_us_county.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/COUNTY/tl_2026_us_county.zip",
+      "layer": "county",
+      "scope": "us",
+      "bytes": 83378454,
+      "sha256": "b527c9ba7aeb8f17ef118f026eae5e5a938aa1d00b873bc32342d0dce59321c0"
+    },
+    {
+      "filename": "tl_2026_us_state.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/STATE/tl_2026_us_state.zip",
+      "layer": "state",
+      "scope": "us",
+      "bytes": 9957057,
+      "sha256": "2e17ea40dff3e00163eec87a26efa0b0ff7e8fe364a191bf1a7754dcb49ea326"
+    }
+  ]
+}
