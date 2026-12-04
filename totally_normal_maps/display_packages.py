@@ -242,12 +242,21 @@ def union_bbox(boxes):
 
 
 def geometry_body(data, bundle_id, members):
-    features, vertices = [], 0
+    displays = []
     for uid in members:
         g = data.displays.get(uid)
         if g is None:
             require(data.areas[uid]['assignment_status'] == 'missing_geometry', 'missing display without explicit catalogue evidence')
             continue
+        displays.append((uid, g))
+    return encode_display_geometry(bundle_id, displays)
+
+
+def encode_display_geometry(bundle_id, displays):
+    """Encode ordered display polygons with common bounds, budgets and deterministic gzip."""
+    features, vertices = [], 0
+    for uid, g in displays:
+        bound(len(features) + 1, MAX_MEMBERS, 'members')
         count, bbox = polygon_stats(g)
         bound(count, MAX_FEATURE_VERTICES, 'feature_vertices'); vertices += count
         bound(vertices, MAX_VERTICES, 'vertices')
@@ -316,6 +325,14 @@ def inventory_entry(data, uid, source_ids):
             'source_ids': source_ids}
 
 
+def geometry_reference(body, compressed, feature_count, vertices):
+    digest = hashlib.sha256(body).hexdigest()
+    return {'contract': GEOMETRY_CONTRACT, 'sha256': digest,
+        'path': '/v1/display-packages/' + digest + '.geojson', 'media_type': 'application/geo+json',
+        'decoded_bytes': len(body), 'feature_count': feature_count, 'vertex_count': vertices,
+        'encodings': {'identity': {'bytes': len(body)}, 'gzip': {'bytes': len(compressed)}}}
+
+
 def base_descriptor(data, bundle_id, kind, roots, grouping, provenance):
     members = scope_members(data, roots)
     body, compressed, bbox, vertices = geometry_body(data, bundle_id, members)
@@ -327,11 +344,7 @@ def base_descriptor(data, bundle_id, kind, roots, grouping, provenance):
     available = sum(e['display_status'] == 'available' for e in entries)
     geometry = None
     if body:
-        digest = hashlib.sha256(body).hexdigest()
-        geometry = {'contract': GEOMETRY_CONTRACT, 'sha256': digest,
-            'path': '/v1/display-packages/' + digest + '.geojson', 'media_type': 'application/geo+json',
-            'decoded_bytes': len(body), 'feature_count': available, 'vertex_count': vertices,
-            'encodings': {'identity': {'bytes': len(body)}, 'gzip': {'bytes': len(compressed)}}}
+        geometry = geometry_reference(body, compressed, available, vertices)
     base = {'bundle_id': bundle_id, 'bundle_kind': kind, 'scope_root_ids': roots, 'grouping': grouping,
         'status': 'ready' if body else 'unavailable', 'unavailable_reason': None if body else 'no_display_geometry',
         'inventory_complete': True, 'coverage': 'none' if not available else 'complete' if available == len(entries) else 'partial',
@@ -570,14 +583,18 @@ class PackageIndex:
         return self.responses[uid]
 
     def artifact(self, digest, encoding):
-        if not isinstance(digest,str) or HEX.fullmatch(digest) is None or digest not in self.artifacts:
-            raise PackageError(404,'unknown_artifact')
-        path, spec = self.artifacts[digest][encoding]
-        try:
-            require(not path.is_symlink() and path.is_file() and file_signature(path)==spec['stat'], 'artifact unavailable')
-        except (OSError, CatalogueError) as exc:
-            raise PackageError(503,'artifact_unavailable') from exc
-        return path, spec
+        return verified_artifact(self.artifacts, digest, encoding)
+
+
+def verified_artifact(artifacts, digest, encoding):
+    if not isinstance(digest,str) or HEX.fullmatch(digest) is None or digest not in artifacts:
+        raise PackageError(404,'unknown_artifact')
+    path, spec = artifacts[digest][encoding]
+    try:
+        require(not path.is_symlink() and path.is_file() and file_signature(path)==spec['stat'], 'artifact unavailable')
+    except (OSError, CatalogueError) as exc:
+        raise PackageError(503,'artifact_unavailable') from exc
+    return path, spec
 
 
 def negotiate_encoding(header):

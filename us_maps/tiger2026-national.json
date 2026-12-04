@@ -1,0 +1,693 @@
+{
+  "provider": "U.S. Census Bureau",
+  "product": "2026 TIGER/Line Shapefiles",
+  "boundary_date": "2026-01-01",
+  "release_date": "2026-10-14",
+  "source_crs": "EPSG:4269",
+  "documentation": "https://www.census.gov/geographies/mapping-files/2026/geo/tiger-line-file.html",
+  "attribution": "Source: U.S. Census Bureau, 2026 TIGER/Line Shapefiles. Boundaries are for statistical use. Maps selected features and derived county relationships.",
+  "expected_counts": {
+    "01": {
+      "state": 1,
+      "county": 67,
+      "place": 595
+    },
+    "02": {
+      "state": 1,
+      "county": 30,
+      "place": 355
+    },
+    "04": {
+      "state": 1,
+      "county": 15,
+      "place": 467
+    },
+    "05": {
+      "state": 1,
+      "county": 75,
+      "place": 626
+    },
+    "06": {
+      "state": 1,
+      "county": 58,
+      "place": 1622
+    },
+    "08": {
+      "state": 1,
+      "county": 64,
+      "place": 485
+    },
+    "09": {
+      "state": 1,
+      "county": 9,
+      "place": 215
+    },
+    "10": {
+      "state": 1,
+      "county": 3,
+      "place": 79
+    },
+    "11": {
+      "state": 1,
+      "county": 1,
+      "place": 1
+    },
+    "12": {
+      "state": 1,
+      "county": 67,
+      "place": 958
+    },
+    "13": {
+      "state": 1,
+      "county": 159,
+      "place": 676
+    },
+    "15": {
+      "state": 1,
+      "county": 5,
+      "place": 163
+    },
+    "16": {
+      "state": 1,
+      "county": 44,
+      "place": 235
+    },
+    "17": {
+      "state": 1,
+      "county": 102,
+      "place": 1461
+    },
+    "18": {
+      "state": 1,
+      "county": 92,
+      "place": 974
+    },
+    "19": {
+      "state": 1,
+      "county": 99,
+      "place": 1026
+    },
+    "20": {
+      "state": 1,
+      "county": 105,
+      "place": 740
+    },
+    "21": {
+      "state": 1,
+      "county": 120,
+      "place": 553
+    },
+    "22": {
+      "state": 1,
+      "county": 64,
+      "place": 484
+    },
+    "23": {
+      "state": 1,
+      "county": 16,
+      "place": 155
+    },
+    "24": {
+      "state": 1,
+      "county": 24,
+      "place": 536
+    },
+    "25": {
+      "state": 1,
+      "county": 14,
+      "place": 248
+    },
+    "26": {
+      "state": 1,
+      "county": 83,
+      "place": 745
+    },
+    "27": {
+      "state": 1,
+      "county": 87,
+      "place": 916
+    },
+    "28": {
+      "state": 1,
+      "county": 82,
+      "place": 427
+    },
+    "29": {
+      "state": 1,
+      "county": 115,
+      "place": 1081
+    },
+    "30": {
+      "state": 1,
+      "county": 56,
+      "place": 497
+    },
+    "31": {
+      "state": 1,
+      "county": 93,
+      "place": 593
+    },
+    "32": {
+      "state": 1,
+      "county": 17,
+      "place": 138
+    },
+    "33": {
+      "state": 1,
+      "county": 10,
+      "place": 100
+    },
+    "34": {
+      "state": 1,
+      "county": 21,
+      "place": 701
+    },
+    "35": {
+      "state": 1,
+      "county": 33,
+      "place": 528
+    },
+    "36": {
+      "state": 1,
+      "county": 62,
+      "place": 1293
+    },
+    "37": {
+      "state": 1,
+      "county": 100,
+      "place": 785
+    },
+    "38": {
+      "state": 1,
+      "county": 53,
+      "place": 406
+    },
+    "39": {
+      "state": 1,
+      "county": 88,
+      "place": 1265
+    },
+    "40": {
+      "state": 1,
+      "county": 77,
+      "place": 846
+    },
+    "41": {
+      "state": 1,
+      "county": 36,
+      "place": 426
+    },
+    "42": {
+      "state": 1,
+      "county": 67,
+      "place": 2002
+    },
+    "44": {
+      "state": 1,
+      "county": 5,
+      "place": 36
+    },
+    "45": {
+      "state": 1,
+      "county": 46,
+      "place": 475
+    },
+    "46": {
+      "state": 1,
+      "county": 66,
+      "place": 485
+    },
+    "47": {
+      "state": 1,
+      "county": 95,
+      "place": 504
+    },
+    "48": {
+      "state": 1,
+      "county": 254,
+      "place": 1864
+    },
+    "49": {
+      "state": 1,
+      "county": 29,
+      "place": 334
+    },
+    "50": {
+      "state": 1,
+      "county": 14,
+      "place": 180
+    },
+    "51": {
+      "state": 1,
+      "county": 133,
+      "place": 700
+    },
+    "53": {
+      "state": 1,
+      "county": 39,
+      "place": 639
+    },
+    "54": {
+      "state": 1,
+      "county": 55,
+      "place": 439
+    },
+    "55": {
+      "state": 1,
+      "county": 72,
+      "place": 807
+    },
+    "56": {
+      "state": 1,
+      "county": 23,
+      "place": 205
+    }
+  },
+  "reviewed_geometry_issues": {},
+  "files": [
+    {
+      "filename": "tl_2026_01_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_01_place.zip",
+      "layer": "place",
+      "scope": "01",
+      "bytes": 5292481,
+      "sha256": "b47351eb605640dc81ab7fa569be9a0d9e0500fc51d58f26230586805c8f6219"
+    },
+    {
+      "filename": "tl_2026_02_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_02_place.zip",
+      "layer": "place",
+      "scope": "02",
+      "bytes": 2856510,
+      "sha256": "141091e71bf8e593b7d4be6f2815e36a133a94b83b6c2c6ebc69ba131515349c"
+    },
+    {
+      "filename": "tl_2026_04_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_04_place.zip",
+      "layer": "place",
+      "scope": "04",
+      "bytes": 2823203,
+      "sha256": "ef72502cf1c4cb3537c89fa855b124ee2432f35f0d07b1ad2b2138118e5e175c"
+    },
+    {
+      "filename": "tl_2026_05_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_05_place.zip",
+      "layer": "place",
+      "scope": "05",
+      "bytes": 2455776,
+      "sha256": "8a5af8be4f644ee1c72aa702bf538338b5ad4f1c02d0291522f7e40c3dfaba92"
+    },
+    {
+      "filename": "tl_2026_06_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_06_place.zip",
+      "layer": "place",
+      "scope": "06",
+      "bytes": 9914946,
+      "sha256": "4f1475be8db892b1d4894011846c5c857fe445bf876e470003170cd333d68032"
+    },
+    {
+      "filename": "tl_2026_08_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_08_place.zip",
+      "layer": "place",
+      "scope": "08",
+      "bytes": 2802569,
+      "sha256": "92cecb137f658528c3b33010e853c46415d9ead682a087de71cfe656fab16db5"
+    },
+    {
+      "filename": "tl_2026_09_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_09_place.zip",
+      "layer": "place",
+      "scope": "09",
+      "bytes": 885964,
+      "sha256": "83308c4da971082ea3a90a1abd73c1bd682024c4d908668dac97785ea7a90265"
+    },
+    {
+      "filename": "tl_2026_10_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_10_place.zip",
+      "layer": "place",
+      "scope": "10",
+      "bytes": 452896,
+      "sha256": "edd5dce77c578d799e251ca445943bd3e07c2e142f776cfaa1438c12d4186473"
+    },
+    {
+      "filename": "tl_2026_11_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_11_place.zip",
+      "layer": "place",
+      "scope": "11",
+      "bytes": 86352,
+      "sha256": "0e1651467acd633ff76ad46c151002f8420d44731f7d8cd6e58e1a1efb426fc0"
+    },
+    {
+      "filename": "tl_2026_12_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_12_place.zip",
+      "layer": "place",
+      "scope": "12",
+      "bytes": 7126286,
+      "sha256": "38a86feeb17300f9991d5c89b5fb1d61c42823cc4bacb1f7f0738605a22ed8ec"
+    },
+    {
+      "filename": "tl_2026_13_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_13_place.zip",
+      "layer": "place",
+      "scope": "13",
+      "bytes": 5267929,
+      "sha256": "1325e424664f8c0f517c0aa155e3806ca299785ccca4e1badc9fe4f3f4173e09"
+    },
+    {
+      "filename": "tl_2026_15_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_15_place.zip",
+      "layer": "place",
+      "scope": "15",
+      "bytes": 758810,
+      "sha256": "7cc09a4b1ddae08fed3a3df1e487290bf3f3c40d8142314aa5d669c4f46d7a36"
+    },
+    {
+      "filename": "tl_2026_16_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_16_place.zip",
+      "layer": "place",
+      "scope": "16",
+      "bytes": 1057756,
+      "sha256": "2fb1bf85f3ce90f38f1b1141c57a3743524a0098f8a876fd3c1f63657d0150e8"
+    },
+    {
+      "filename": "tl_2026_17_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_17_place.zip",
+      "layer": "place",
+      "scope": "17",
+      "bytes": 6176356,
+      "sha256": "ef964f31bcc58bf0f2772951348308baba7a3a1c0283bba8119e7d95319214db"
+    },
+    {
+      "filename": "tl_2026_18_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_18_place.zip",
+      "layer": "place",
+      "scope": "18",
+      "bytes": 2439734,
+      "sha256": "459568c61726b0fbeba8dba7435eff0a9ae20d33f196320754e4615257b8e015"
+    },
+    {
+      "filename": "tl_2026_19_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_19_place.zip",
+      "layer": "place",
+      "scope": "19",
+      "bytes": 1903511,
+      "sha256": "c9747376eac46a86c5c77d61f04812cac37c391d38a8c4fa57852cd5ffe77a33"
+    },
+    {
+      "filename": "tl_2026_20_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_20_place.zip",
+      "layer": "place",
+      "scope": "20",
+      "bytes": 1678130,
+      "sha256": "e154312852b91faf8f51c886123ca3c02322a2716a07d44a09414bb757dcfd56"
+    },
+    {
+      "filename": "tl_2026_21_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_21_place.zip",
+      "layer": "place",
+      "scope": "21",
+      "bytes": 2804341,
+      "sha256": "52e6b6876f49991d366936715a9251f7128734ed189376620f2543d41a87dbfd"
+    },
+    {
+      "filename": "tl_2026_22_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_22_place.zip",
+      "layer": "place",
+      "scope": "22",
+      "bytes": 1955358,
+      "sha256": "35e71b1c69c5a4fc089b1af7e6affc93790b31aacca1c81316b9ba0d5229943e"
+    },
+    {
+      "filename": "tl_2026_23_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_23_place.zip",
+      "layer": "place",
+      "scope": "23",
+      "bytes": 679550,
+      "sha256": "ae29f3fb7451c04b26e5da4b94139316e9434d3b25060a0773216fdc25ccf2ea"
+    },
+    {
+      "filename": "tl_2026_24_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_24_place.zip",
+      "layer": "place",
+      "scope": "24",
+      "bytes": 2743995,
+      "sha256": "55fe4f40bfed7141fe9a683354918e26813833abf4d9602cf9c938b852c55c30"
+    },
+    {
+      "filename": "tl_2026_25_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_25_place.zip",
+      "layer": "place",
+      "scope": "25",
+      "bytes": 1191528,
+      "sha256": "875091e775ef79569299b69a448e57d9f8fe606ac5d49285722b34648b073b7c"
+    },
+    {
+      "filename": "tl_2026_26_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_26_place.zip",
+      "layer": "place",
+      "scope": "26",
+      "bytes": 1484959,
+      "sha256": "189fa800e0e3104129cddc03faa7d48b2dd2e6ddb54c4bb8ebe92cbe1683d57a"
+    },
+    {
+      "filename": "tl_2026_27_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_27_place.zip",
+      "layer": "place",
+      "scope": "27",
+      "bytes": 2560853,
+      "sha256": "3a95ade81d565fe326f512790cdd32d4db44de0f0e6d7729043a067a1659580f"
+    },
+    {
+      "filename": "tl_2026_28_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_28_place.zip",
+      "layer": "place",
+      "scope": "28",
+      "bytes": 1511574,
+      "sha256": "46c2945ff4ac58db2583f019e57574a96e76ced9fe0d02e81c165a632025de57"
+    },
+    {
+      "filename": "tl_2026_29_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_29_place.zip",
+      "layer": "place",
+      "scope": "29",
+      "bytes": 3099569,
+      "sha256": "be9b13d02046854c1e7900243191f0bc123a88a0be965c4f4b60008ad5b642e6"
+    },
+    {
+      "filename": "tl_2026_30_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_30_place.zip",
+      "layer": "place",
+      "scope": "30",
+      "bytes": 2262364,
+      "sha256": "bb6c08a43ff30bdbc8675242798284b8640ec99bd51a8f901f556dffd314bf02"
+    },
+    {
+      "filename": "tl_2026_31_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_31_place.zip",
+      "layer": "place",
+      "scope": "31",
+      "bytes": 829720,
+      "sha256": "6b89138f3f29f86ec4681b2ed4afa196b47679611eea34d671a5cc24f5f01f8c"
+    },
+    {
+      "filename": "tl_2026_32_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_32_place.zip",
+      "layer": "place",
+      "scope": "32",
+      "bytes": 850132,
+      "sha256": "f8ee4d236bb335cc41daf0156ea7684825d084f3cf769ec70fb5ffa00770f624"
+    },
+    {
+      "filename": "tl_2026_33_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_33_place.zip",
+      "layer": "place",
+      "scope": "33",
+      "bytes": 378912,
+      "sha256": "b9377887de9ffa78f875eaf46cd3fc2fb194d48a2fbc53ab1f7a442bfb7d66ad"
+    },
+    {
+      "filename": "tl_2026_34_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_34_place.zip",
+      "layer": "place",
+      "scope": "34",
+      "bytes": 2942440,
+      "sha256": "03457086b4e4d957d2a445a56164dc256308845a6e0d4f84181238881b7e42ed"
+    },
+    {
+      "filename": "tl_2026_35_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_35_place.zip",
+      "layer": "place",
+      "scope": "35",
+      "bytes": 2363839,
+      "sha256": "5a2421f00a8fc9cfad6cddc94281e5e2e007417a53c3b12793aac089327a80b0"
+    },
+    {
+      "filename": "tl_2026_36_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_36_place.zip",
+      "layer": "place",
+      "scope": "36",
+      "bytes": 3381954,
+      "sha256": "4a78264f9d15d6b827ed48f18242074d35836873d63a0c05f18af85c28f8a564"
+    },
+    {
+      "filename": "tl_2026_37_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_37_place.zip",
+      "layer": "place",
+      "scope": "37",
+      "bytes": 8853690,
+      "sha256": "d309e8969e5535c3c66245fdd2ba194af9210128e4ab6e0716ec238bfb180328"
+    },
+    {
+      "filename": "tl_2026_38_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_38_place.zip",
+      "layer": "place",
+      "scope": "38",
+      "bytes": 538929,
+      "sha256": "4d08d73a1da6e1fec6135d67510a128a58ed2076585c3ec5e2eb5074a493a36e"
+    },
+    {
+      "filename": "tl_2026_39_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_39_place.zip",
+      "layer": "place",
+      "scope": "39",
+      "bytes": 4095091,
+      "sha256": "5572b5fd06552c0e293ce019b66d5389b25278d59cd2dff4193f36bbaed17dfe"
+    },
+    {
+      "filename": "tl_2026_40_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_40_place.zip",
+      "layer": "place",
+      "scope": "40",
+      "bytes": 2945260,
+      "sha256": "f54da470cce075bf68cbfefc0022de16e7e3d7acc4fde8a3af0fb0ce65bf1b6f"
+    },
+    {
+      "filename": "tl_2026_41_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_41_place.zip",
+      "layer": "place",
+      "scope": "41",
+      "bytes": 2371332,
+      "sha256": "48ae57d6e8f6760d24438ef66fbf06b6f1955fde884c8d89beb24db9818ce659"
+    },
+    {
+      "filename": "tl_2026_42_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_42_place.zip",
+      "layer": "place",
+      "scope": "42",
+      "bytes": 4578880,
+      "sha256": "08216e494fd68baf6e3147598d8874681ba06138a15a29ce87c9afd596b3d633"
+    },
+    {
+      "filename": "tl_2026_44_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_44_place.zip",
+      "layer": "place",
+      "scope": "44",
+      "bytes": 295074,
+      "sha256": "00770983a913c0858b356da42897dbf3a32c4d4db086b53a18fe451e2e3b2c42"
+    },
+    {
+      "filename": "tl_2026_45_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_45_place.zip",
+      "layer": "place",
+      "scope": "45",
+      "bytes": 5244877,
+      "sha256": "6311fd1255b1658f6f06de096840c6f121530d8922c63eadc035f55a49b6a579"
+    },
+    {
+      "filename": "tl_2026_46_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_46_place.zip",
+      "layer": "place",
+      "scope": "46",
+      "bytes": 818571,
+      "sha256": "39ee4b6df689e48df8a164332b9f06a25f363a90e8232c02b4118dad319c2605"
+    },
+    {
+      "filename": "tl_2026_47_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_47_place.zip",
+      "layer": "place",
+      "scope": "47",
+      "bytes": 5076262,
+      "sha256": "c35ab60215badbb0e10e1ad2c5893e87497e20b98ea75c5a8473936513c4e3a0"
+    },
+    {
+      "filename": "tl_2026_48_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_48_place.zip",
+      "layer": "place",
+      "scope": "48",
+      "bytes": 9811278,
+      "sha256": "d6bbad505fd9b6b2e2c35512d05bf30858dfdfdf3dabf037537e28f0fbbc5269"
+    },
+    {
+      "filename": "tl_2026_49_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_49_place.zip",
+      "layer": "place",
+      "scope": "49",
+      "bytes": 1654105,
+      "sha256": "bbd0eaede1fef9db90a4e16157d5b5ea32fe6bcedf1ba5888195fecb004d6846"
+    },
+    {
+      "filename": "tl_2026_50_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_50_place.zip",
+      "layer": "place",
+      "scope": "50",
+      "bytes": 589050,
+      "sha256": "1b4623df82165686ac97610b4ac4d92070a7fe554cf69ded71ec5b731f9154f4"
+    },
+    {
+      "filename": "tl_2026_51_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_51_place.zip",
+      "layer": "place",
+      "scope": "51",
+      "bytes": 3874793,
+      "sha256": "ef4b56daff25a287e57583c4c24e934a25ba7e3430f25defbe21c13754883a40"
+    },
+    {
+      "filename": "tl_2026_53_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_53_place.zip",
+      "layer": "place",
+      "scope": "53",
+      "bytes": 2858130,
+      "sha256": "fe3dc6033e2bfcd8b023be7fb12c7859eb88d1ad6794e9be430f29f3a6b83462"
+    },
+    {
+      "filename": "tl_2026_54_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_54_place.zip",
+      "layer": "place",
+      "scope": "54",
+      "bytes": 1656297,
+      "sha256": "6b8f78aaefb47b1bf0cb64abdaebb99be62c99b7c55a6a29ef79c02e2505d5d8"
+    },
+    {
+      "filename": "tl_2026_55_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_55_place.zip",
+      "layer": "place",
+      "scope": "55",
+      "bytes": 3494669,
+      "sha256": "f4cce0f2cb8e3351b699f868f2c7943fc700f6c791147c29974ed0a50ae3e9ee"
+    },
+    {
+      "filename": "tl_2026_56_place.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/PLACE/tl_2026_56_place.zip",
+      "layer": "place",
+      "scope": "56",
+      "bytes": 898629,
+      "sha256": "edbd018d9e55d21fc158dcf022e26e55efd0a9c5db48ac386b05f8fa67f7eac4"
+    },
+    {
+      "filename": "tl_2026_us_county.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/COUNTY/tl_2026_us_county.zip",
+      "layer": "county",
+      "scope": "us",
+      "bytes": 83378454,
+      "sha256": "b527c9ba7aeb8f17ef118f026eae5e5a938aa1d00b873bc32342d0dce59321c0"
+    },
+    {
+      "filename": "tl_2026_us_state.zip",
+      "url": "https://www2.census.gov/geo/tiger/TIGER2026/STATE/tl_2026_us_state.zip",
+      "layer": "state",
+      "scope": "us",
+      "bytes": 9957057,
+      "sha256": "2e17ea40dff3e00163eec87a26efa0b0ff7e8fe364a191bf1a7754dcb49ea326"
+    }
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "schema_version": 1,
+  "country": "US",
+  "current": {
+    "format": "us-national-release.v1",
+    "manifest_sha256": "700096714fea1695e4c2ddb0c5582b4fcedb2f59f3ba4a5dd2318f8e7931768c"
+  },
+  "previous": {
+    "format": "us-pilot-release.v2",
+    "manifest_sha256": "dc61ebe0d4e18077c314dc59e4a45b9084a2cd41b93111e4490ac666adae804f"
+  }
+}

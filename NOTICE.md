@@ -2,6 +2,12 @@
 
 The MIT licence applies to original project code. It does not relicense sources.
 
+US datasets use the U.S. Census Bureau's 2026 TIGER/Line Shapefiles. Boundaries
+are for statistical use. Maps selected features, derived county relationships,
+converted coordinates for national assignment and simplified five DC-area
+display polygons. Keep the release's source inventory and attribution with the
+data. [Census source and documentation](https://www.census.gov/geographies/mapping-files/2026/geo/tiger-line-file.html)
+
 Optional online backgrounds: Natural Resources Canada, Atlas of Canada Toporama
 and Digital Relief (hillshade), used under the Open Government Licence – Canada:
 https://open.canada.ca/en/open-government-licence-canada
