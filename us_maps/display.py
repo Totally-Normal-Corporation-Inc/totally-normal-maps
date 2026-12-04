@@ -5,7 +5,7 @@ import json
 from typing import Literal
 
 import numpy as np
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from pyproj import Transformer
 import shapely
 from shapely.geometry import mapping
@@ -50,7 +50,12 @@ class BaseDisplay(BaseModel):
     modifications: str
 
 
+class ServedGeometry(packages.Geometry):
+    path: str = Field(pattern=r"^(/us)?/v1/display-packages/[0-9a-f]{64}\.geojson$")
+
+
 class Descriptor(BaseDisplay):
+    geometry: ServedGeometry
     dataset_version: str
     requested_area_id: str
     viewport_basis: Literal["root_display"] = "root_display"
@@ -113,7 +118,7 @@ def prepared_files(db, sources):
 
 class DisplayIndex:
     """Verify the sealed files once; keep only descriptors and file signatures."""
-    def __init__(self, directory, db, sources, files, version):
+    def __init__(self, directory, db, sources, files, version, *, root_path=""):
         members = roster(db)
         body = (directory / IDENTITY).read_bytes()
         with gzip.open(directory / GZIP, "rb") as stream:
@@ -141,6 +146,8 @@ class DisplayIndex:
         base = base_record(members, boxes, bbox, reference, sources)
         if (directory / BASE).read_bytes() != encoded(base):
             raise ValueError("Display descriptor differs from its catalogue or geometry")
+        # Bind the public path only after verifying the sealed base descriptor.
+        base["geometry"] = {**reference, "path": root_path + reference["path"]}
         self.responses = {}
         for member in base["areas"]:
             uid = member["id"]

@@ -221,7 +221,7 @@ def release_files(release_format):
     raise ValueError("Unknown release format or file inventory")
 
 
-def load_release(directory, expected_version=None):
+def load_release(directory, expected_version=None, *, root_path=""):
     directory = Path(directory)
     if any(p.is_symlink() or not p.is_file() for p in directory.iterdir()):
         raise ValueError("Invalid release file")
@@ -261,7 +261,7 @@ def load_release(directory, expected_version=None):
             expected_inventory["assignment_crs"] = "EPSG:4326"
         if read_json(directory / "inventory.json") != expected_inventory:
             raise ValueError("Inventory differs from catalogue")
-        packages = (display.DisplayIndex(directory, db, lock, contents["files"], version)
+        packages = (display.DisplayIndex(directory, db, lock, contents["files"], version, root_path=root_path)
                     if contents["format"] != RELEASE_FORMAT else None)
     return version, packages
 

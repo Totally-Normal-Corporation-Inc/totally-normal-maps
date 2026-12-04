@@ -22,6 +22,7 @@ from .display_packages import Descriptor as DisplayDescriptor, PackageError, neg
 from .display_groups import DisplayGroupPage, GroupPageError
 from .web_security import MAP_CSP
 from pydantic import BaseModel, ConfigDict, Field
+from starlette._utils import get_route_path
 from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
@@ -135,7 +136,8 @@ class AccessMiddleware:
     async def __call__(self, scope, receive, send):
         if scope['type'] != 'http':
             return await self.app(scope, receive, send)
-        path = scope['path']
+        # Use the same mount-relative path as Starlette's router for access checks.
+        path = get_route_path(scope)
         # Health checks reveal no location or credentials and support load-balancer IP Host headers.
         if path in {'/healthz', '/readyz'}:
             return await self.app(scope, receive, send)

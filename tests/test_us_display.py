@@ -35,11 +35,11 @@ class DisplayTests(unittest.TestCase):
         self.out = self.root / "prepared"
         self.version = pilot.prepare_display(self.base, self.out, self.pin)
 
-    def client(self, directory=None, version=None):
+    def client(self, directory=None, version=None, *, root_path=""):
         token = secrets.token_urlsafe(32)
         settings = Settings(dataset=directory or self.out, manifest_sha256=version or self.version,
                             tokens={"test": token}, allowed_hosts=("testserver",))
-        c = self.enterContext(TestClient(create_app(settings)))
+        c = self.enterContext(TestClient(create_app(settings, root_path=root_path)))
         c.headers.update({"Authorization": "Bearer " + token, "If-Match": '"' + (version or self.version) + '"'})
         return c
 
@@ -104,6 +104,42 @@ class DisplayTests(unittest.TestCase):
             del c.headers["Authorization"]
             for path in (path, g["path"]):
                 self.assertEqual(c.get(path, headers={"If-None-Match": "*"}).status_code, 401)
+
+    def test_shared_host_links_and_access(self):
+        direct = self.client()
+        mounted = self.client(root_path="/us")
+        path = f"/v1/areas/{self.ids[0]}/display-package"
+        original = direct.get(path)
+        response = mounted.get("/us" + path)
+        self.assertEqual(response.status_code, 200)
+        geometry = response.json()["geometry"]
+        original_geometry = original.json()["geometry"]
+        self.assertEqual(geometry, {**original_geometry, "path": "/us" + original_geometry["path"]})
+        self.assertNotEqual(response.headers["ETag"], original.headers["ETag"])
+        self.assertEqual(mounted.head("/us" + path).headers["ETag"], response.headers["ETag"])
+        self.assertEqual(mounted.get("/us" + path, headers={"If-None-Match": original.headers["ETag"]}).status_code, 200)
+        self.assertEqual(mounted.get("/us" + path, headers={"If-None-Match": response.headers["ETag"]}).status_code, 304)
+        artifact = mounted.get(geometry["path"], headers={"Accept-Encoding": "gzip"})
+        self.assertEqual(artifact.content, (self.out / display.IDENTITY).read_bytes())
+        self.assertEqual(artifact.headers["X-Maps-Dataset-Version"], self.version)
+        self.assertEqual(mounted.get(geometry["path"], headers={"If-Match": '"old"'}).status_code, 412)
+
+        self.assertEqual(mounted.get("/us/readyz").json()["country"], "US")
+        self.assertIn("/us/openapi.json", mounted.get("/us/docs").text)
+        schema = mounted.get("/us/openapi.json").json()
+        self.assertIn({"url": "/us"}, schema["servers"])
+        self.assertIn("/v1/lookup", schema["paths"])
+        self.assertEqual(mounted.get("/us/docs/", follow_redirects=False).status_code, 404)
+
+        del mounted.headers["Authorization"]
+        for url in ("/us" + path, geometry["path"], "/us/v1/datasets/current/summary"):
+            with self.subTest(url=url):
+                self.assertEqual(mounted.get(url, headers={"If-None-Match": "*"}).status_code, 401)
+                self.assertEqual(mounted.get(url, headers={"Authorization": direct.headers["Authorization"]}).status_code, 401)
+
+    def test_invalid_public_mount(self):
+        with self.assertRaisesRegex(ValueError, "root path"):
+            self.client(root_path="//other.example")
 
     def test_scope_and_lookup_only_release(self):
         c = self.client()
