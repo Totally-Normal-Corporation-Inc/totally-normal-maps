@@ -79,19 +79,22 @@ class CoverageError(BaseModel):
     coverage_complete: Literal[False]
 
 
-def create_app(settings):
+def create_app(settings, *, root_path=""):
+    if root_path not in ("", "/us"):
+        raise ValueError("US Maps root path must be empty or /us")
     if not settings.tokens or not settings.manifest_sha256:
         raise ValueError("US Maps requires its own tokens and a pinned release")
 
     @asynccontextmanager
     async def lifespan(app):
-        app.state.dataset = USLookup(settings.dataset, settings.manifest_sha256)
+        app.state.dataset = USLookup(settings.dataset, settings.manifest_sha256, root_path=root_path)
         try:
             yield
         finally:
             del app.state.dataset
 
-    app = FastAPI(title="US Maps", version="1", lifespan=lifespan)
+    app = FastAPI(title="US Maps", version="1", lifespan=lifespan, root_path=root_path,
+                  redirect_slashes=not root_path)
     app.add_middleware(AccessMiddleware, settings=settings)
 
     # AccessMiddleware authenticates before routing, including validation errors.
@@ -221,7 +224,8 @@ def main():
     args = parser.parse_args()
     try:
         tokens = json.loads(os.environ.get("US_MAPS_API_TOKENS", "{}"))
-        app = create_app(Settings(dataset=args.directory, manifest_sha256=args.version, tokens=tokens))
+        app = create_app(Settings(dataset=args.directory, manifest_sha256=args.version, tokens=tokens),
+                         root_path=os.environ.get("US_MAPS_ROOT_PATH", ""))
     except ValueError as exc:
         parser.exit(2, f"Invalid US Maps configuration: {exc}\n")
     uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, proxy_headers=False)

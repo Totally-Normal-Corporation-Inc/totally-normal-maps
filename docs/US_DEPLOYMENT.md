@@ -25,6 +25,7 @@ At startup the service compares the image's active record with the US lock, veri
 |---|---|
 | `US_MAPS_API_TOKENS` | Required JSON object mapping distinct US consumer names to unique random bearer tokens. Inject it through the runtime secret mechanism. |
 | `US_MAPS_ALLOWED_HOSTS` | Comma-separated allowed HTTP hostnames. Defaults to loopback names. Set the US hostname when routing through a gateway. |
+| `US_MAPS_ROOT_PATH` | Public US mount. Use `/us` on a shared host or leave it empty for a dedicated endpoint. |
 | `US_MAPS_REQUESTS_PER_MINUTE` | Per-consumer, per-process quota. Default 120. Each consumer has a separate budget. |
 
 For a loopback smoke test, export an ephemeral token map in the shell and pass only the variable name to Docker. The command serves the current image on local port 8011.
@@ -36,6 +37,14 @@ docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges \
 ```
 
 Applications pin the **US** version in `If-Match` and hold their US keys server-side. US circle queries can also pin `If-Circle-Revision: 1`. Canadian configuration uses its own image, lock, endpoint and consumer keys.
+
+## Serve Canada and the US on one hostname
+
+Set `US_MAPS_ROOT_PATH=/us` and include the shared hostname in `US_MAPS_ALLOWED_HOSTS`. Configure the HTTPS gateway to send the exact path `/us` and the subtree `/us/` to the US container, preserving the request path and Host header. Keep the existing Canadian routes on their current upstream. Both providers use their own credentials, datasets and quotas.
+
+The US readiness URL is `/us/readyz` and interactive documentation is at `/us/docs`. Use the documented paths exactly. The US container also answers its internal `/readyz` health check. The public prefix comes from service configuration. Forwarded headers cannot select it.
+
+Before switching traffic, read each provider's summary using its own key and version pin. Check that a Canadian key is rejected at `/us/v1/datasets/current/summary` and a US key is rejected at `/v1/datasets/current/summary`. Fetch a US display descriptor at `/us/v1/areas/us-place-5101000/display-package` and follow its returned geometry path on the same origin. Verify the decoded checksum. On rollback, route the US prefix to an image that supports the same mount or withdraw that route.
 
 ## Rehearse promotion and rollback
 

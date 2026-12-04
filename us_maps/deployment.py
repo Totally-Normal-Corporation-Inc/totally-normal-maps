@@ -78,7 +78,7 @@ def main():
     if args.command == "assemble":
         print(assemble(args.source, args.output, args.selection))
         return
-    app = create_app(settings_for_bundle(args.directory))
+    app = create_app(settings_for_bundle(args.directory), root_path=os.environ.get("US_MAPS_ROOT_PATH", ""))
     uvicorn.run(app, host=args.host, port=args.port, access_log=False, proxy_headers=False)
 
 

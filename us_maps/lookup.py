@@ -98,10 +98,10 @@ class DiskLayerIndex:
 
 
 class USLookup:
-    def __init__(self, directory, expected_version):
+    def __init__(self, directory, expected_version, *, root_path=""):
         path = directory / "catalogue.sqlite3"
         signature = file_signature(path)
-        self.version, self.packages = load_release(directory, expected_version)
+        self.version, self.packages = load_release(directory, expected_version, root_path=root_path)
         sources = read_json(directory / "sources.json")
         if sources["source_crs"] != "EPSG:4269":
             raise ValueError("Unexpected assignment CRS")
