@@ -1,5 +1,5 @@
 [build-system]
-requires = ["setuptools>=77"]
+requires = ["setuptools>=84.1.0"]
 build-backend = "setuptools.build_meta"
 
 [project]
@@ -10,13 +10,15 @@ readme = "README.md"
 requires-python = ">=3.13"
 license = "MIT"
 dependencies = [
-  "shapely==2.1.2", "pyproj==3.7.2", "pyogrio==0.13.0",
-  "fastapi==0.141.1", "uvicorn==0.53.0",
+  "shapely==2.1.2", "pyproj==3.8.0", "pyogrio==0.13.0",
+  "fastapi==0.142.2", "uvicorn==0.54.0",
+  # FastAPI 0.142.2 calls get_logger with positional arguments removed in 1.46.
+  "opentelemetry-api==1.45.3",
 ]
 
 [project.optional-dependencies]
-postgis = ["psycopg2-binary==2.9.11"]
-s3 = ["boto3==1.43.98"]
+postgis = ["psycopg2-binary==2.9.13"]
+s3 = ["boto3==1.43.108"]
 dev = ["httpx==0.28.1", "build==1.6.1", "pip-audit==2.10.1", "detect-secrets==1.5.0"]
 browser = ["playwright>=1.58,<2"]
 
