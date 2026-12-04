@@ -81,7 +81,7 @@ def main():
                     and POPULATION_CHECKSUM_LINE.fullmatch(lines[row['line_number'] - 1])):
                 checksums += 1
                 continue
-            if (name == 'dataset.source.json' and row['type'] == 'Hex High Entropy String'
+            if (name in {'dataset.source.json', 'us_maps/dataset.lock.json'} and row['type'] == 'Hex High Entropy String'
                     and SOURCE_CHECKSUM_LINE.fullmatch(lines[row['line_number'] - 1])):
                 checksums += 1
                 continue

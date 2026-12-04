@@ -35,3 +35,13 @@ jobs:
       - run: docker build --target bundled-local --build-context deployment_bundle=/tmp/maps-ci-bundle --tag maps-ci .
       - run: python tools/check_container.py --image maps-ci --lock /tmp/maps-ci-bundle/dataset.lock.json
       # No publishing, deployment, credentials, cloud writes, or government downloads.
+
+  us-runtime:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - run: docker build --file us_maps/Dockerfile --target service --tag maps-us-runtime-ci .
+      - run: docker run --rm --network none --read-only --user 10001:10001 maps-us-runtime-ci python -m us_maps.deployment --help

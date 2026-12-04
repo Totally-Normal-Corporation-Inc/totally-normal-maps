@@ -141,6 +141,18 @@ def create_app(settings):
         return JSONResponse({"error": "service_unavailable"}, status_code=503,
                             headers={"Cache-Control": "no-store", "Retry-After": "5"})
 
+    @app.get("/healthz")
+    def health():
+        return JSONResponse({"status": "ok"}, headers={"Cache-Control": "no-store"})
+
+    @app.get("/readyz")
+    def ready(request: Request):
+        data = getattr(request.app.state, "dataset", None)
+        if data is None:
+            return JSONResponse({"status": "not_ready"}, status_code=503, headers={"Cache-Control": "no-store"})
+        return JSONResponse({"status": "ready", "country": "US", "dataset_version": data.version},
+                            headers={"Cache-Control": "no-store"})
+
     protected = [Depends(bearer)]
     errors = {409: {"model": CoverageError}, 412: {"description": "Stale precondition"},
               503: {"description": "Calculation or service unavailable"}}

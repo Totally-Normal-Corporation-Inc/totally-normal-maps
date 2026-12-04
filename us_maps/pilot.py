@@ -189,6 +189,14 @@ def open_readonly(path):
         yield db
 
 
+def release_files(release_format):
+    if release_format == RELEASE_FORMAT:
+        return FILES
+    if release_format == DISPLAY_FORMAT:
+        return (*FILES, *display.LIMITS)
+    raise ValueError("Unknown release format or file inventory")
+
+
 def load_release(directory, expected_version=None):
     directory = Path(directory)
     if any(p.is_symlink() or not p.is_file() for p in directory.iterdir()):
@@ -198,9 +206,8 @@ def load_release(directory, expected_version=None):
     if expected_version is not None and version != expected_version:
         raise ValueError("Dataset version differs from pin")
     contents = read_json(manifest)
-    formats = {RELEASE_FORMAT: FILES, DISPLAY_FORMAT: (*FILES, *display.LIMITS)}
-    names = formats.get(contents["format"])
-    if names is None or set(contents["files"]) != set(names):
+    names = release_files(contents["format"])
+    if set(contents["files"]) != set(names):
         raise ValueError("Unknown release format or file inventory")
     if {p.name for p in directory.iterdir()} != {*names, "manifest.json"}:
         raise ValueError("Unexpected release file inventory")

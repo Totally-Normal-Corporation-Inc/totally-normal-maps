@@ -33,7 +33,7 @@ Choose a fresh output directory for every build. The builder checks the source p
 | `sources.json` | Copy of the reviewed source lock, including attribution. Keep it with the data. |
 | `manifest.json` | Format revision and exact SHA-256 and byte count of the other three files. Its own SHA-256 is the dataset version. |
 
-Pin a trusted build using `verify DIRECTORY --version VERSION`. Verification checks the release file allowlist, all payload hashes, the source lock, SQLite integrity and foreign keys, and reconciles jurisdiction, relationship and qualification counts with the inventory. Without an external pin the verifier checks internal consistency. Rebuild into a second directory and compare both reported versions and files with `diff -qr FIRST SECOND`. This checkout-based pilot has one reviewed source vintage. Production locks, packaging, activation and rollback rehearsal are milestone 5.
+Pin a trusted build using `verify DIRECTORY --version VERSION`. Verification checks the release file allowlist, all payload hashes, the source lock, SQLite integrity and foreign keys, and reconciles jurisdiction, relationship and qualification counts with the inventory. Without an external pin the verifier checks internal consistency. Rebuild into a second directory and compare both reported versions and files with `diff -qr FIRST SECOND`. This checkout-based pilot has one reviewed source vintage. The US deployment lock pins the display-enabled release and its lookup-only predecessor. [Image build and rollback procedure](US_DEPLOYMENT.md)
 
 ## Prepare the display-enabled release
 

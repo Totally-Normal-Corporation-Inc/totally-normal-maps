@@ -1,0 +1,15 @@
+**
+!requirements.lock
+!LICENSE
+!NOTICE.md
+!totally_normal_maps/
+!totally_normal_maps/*.py
+!us_maps/
+!us_maps/__init__.py
+!us_maps/api.py
+!us_maps/deployment.py
+!us_maps/display.py
+!us_maps/lookup.py
+!us_maps/pilot.py
+!us_maps/tiger2026.json
+!us_maps/dataset.lock.json

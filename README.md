@@ -148,6 +148,7 @@ See [one-command publication](docs/RELEASING.md#one-command-data-publication).
 - [Dataset attachments and application release workflow](docs/RELEASING.md)
 - [Architecture and consumer integration](docs/ARCHITECTURE.md)
 - [US Maps roadmap and pilot milestones](docs/US_MAPS_ROADMAP.md)
+- [US pilot image, release lock and staging rehearsal](docs/US_DEPLOYMENT.md)
 - [Geography evidence and outstanding work](docs/research/canada-overview.md)
 - [Province-by-province regional decisions](docs/research/canada-regions.md)
 - [Québec city-area coverage and discrepancies](docs/research/quebec-city-areas.md)
