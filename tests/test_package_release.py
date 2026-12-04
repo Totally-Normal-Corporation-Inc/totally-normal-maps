@@ -142,6 +142,14 @@ class PackageReleaseTests(unittest.TestCase):
         with self.assertRaisesRegex(CatalogueError, 'expected one-file'):
             self.publisher.lock_commit({**self.lock, 'tag': 'dataset-other'}, self.base, branch)
 
+    def test_first_us_lock_commit_is_separate_from_canada(self):
+        publisher = release.Publisher(self.root, country='us')
+        branch = 'data/dataset-us-fixture'
+        commit = publisher.lock_commit(self.lock, self.base, branch)
+        self.assertEqual(self.git('diff', '--name-status', self.base, commit), 'A\tus-distribution.lock.json')
+        self.assertEqual(json.loads(self.git('show', commit + ':us-distribution.lock.json')), self.lock)
+        self.assertEqual(publisher.lock_commit(self.lock, self.base, branch), commit)
+
     def test_branch_with_extra_changes_is_never_merged(self):
         branch = 'data/' + self.tag
         self.git('switch', '-qc', branch)

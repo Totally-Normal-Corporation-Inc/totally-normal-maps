@@ -85,7 +85,7 @@ def main():
                     and SOURCE_CHECKSUM_LINE.fullmatch(lines[row['line_number'] - 1])):
                 checksums += 1
                 continue
-            if (name in {'dataset.lock.json', 'totally_normal_maps/topology-review-2026-09.json'} and row['type'] == 'Hex High Entropy String'
+            if (name in {'dataset.lock.json', 'us-distribution.lock.json', 'totally_normal_maps/topology-review-2026-09.json'} and row['type'] == 'Hex High Entropy String'
                     and DATASET_CHECKSUM_LINE.fullmatch(lines[row['line_number'] - 1])):
                 checksums += 1
                 continue

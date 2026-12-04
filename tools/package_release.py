@@ -40,10 +40,13 @@ def command(args, *, cwd=ROOT, input=None, allow_missing=False):
 
 
 class Publisher:
-    def __init__(self, root, *, timeout=1800):
+    def __init__(self, root, *, timeout=1800, country="ca"):
         self.root = Path(root)
         self.repository = read_lock(self.root / 'dataset.lock.json')['repository']
         self.timeout = timeout
+        self.country = country
+        self.lock_name = 'us-distribution.lock.json' if country == 'us' else 'dataset.lock.json'
+        self.notice = self.root / ('us_maps/NOTICE.md' if country == 'us' else 'NOTICE.md')
 
     def git(self, *args, input=None):
         return command(['git', *args], cwd=self.root, input=input).strip()
@@ -106,7 +109,7 @@ class Publisher:
             # existing tags, and targets the exact reviewed Git commit.
             say(f'Uploading {lock["tag"]} ({lock["archive_bytes"] / 1_000_000:.1f} MB)…')
             command([sys.executable, '-m', 'tools.publish_dataset', '--package', str(package),
-                     '--commit', commit, '--publish'], cwd=self.root)
+                     '--commit', commit, '--publish', '--country', self.country], cwd=self.root)
         elif release.get('draft') or not release.get('prerelease'):
             raise CatalogueError('This version already exists as a draft or non-dataset release. '
                                  'Inspect it; use --revision 2 for a new immutable version if necessary.')
@@ -122,8 +125,8 @@ class Publisher:
             self.git('fetch', '--no-tags', 'origin', 'refs/heads/' + branch)
             commit = self.git('rev-parse', 'FETCH_HEAD')
             parents = self.git('rev-list', '--parents', '-n', '1', commit).split()[1:]
-            if (len(parents) != 1 or self.git('diff', '--name-only', parents[0], commit) != 'dataset.lock.json'
-                    or json.loads(self.git('show', commit + ':dataset.lock.json')) != lock):
+            if (len(parents) != 1 or self.git('diff', '--name-only', parents[0], commit) != self.lock_name
+                    or json.loads(self.git('show', commit + ':' + self.lock_name)) != lock):
                 raise CatalogueError('Existing release branch is not the expected one-file lock update.')
             self.git('merge-base', '--is-ancestor', parents[0], base)
             return commit
@@ -131,10 +134,10 @@ class Publisher:
         blob = self.git('hash-object', '-w', '--stdin', input=content)
         entries = self.git('ls-tree', '-z', base).split('\0')
         entries = [entry for entry in entries if entry]
-        if sum(entry.split('\t', 1)[1] == 'dataset.lock.json' for entry in entries) != 1:
+        other_entries = [entry for entry in entries if entry.split('\t', 1)[1] != self.lock_name]
+        if self.country == 'ca' and len(other_entries) == len(entries):
             raise CatalogueError('main must track one dataset.lock.json.')
-        entries = [('100644 blob ' + blob + '\tdataset.lock.json')
-                   if entry.split('\t', 1)[1] == 'dataset.lock.json' else entry for entry in entries]
+        entries = [*other_entries, '100644 blob ' + blob + '\t' + self.lock_name]
         tree = self.git('mktree', '-z', input='\0'.join(entries) + '\0')
         commit = self.git('commit-tree', tree, '-p', base, input=f'Update data to {lock["tag"]}\n')
         # No force push: a concurrent publisher cannot replace this branch.
@@ -153,12 +156,11 @@ class Publisher:
             body = package.parent / 'pull-request.md'
             body.write_text(
                 'Update the deployment lock to the verified dataset attachment. '
-                'The default Docker build will include this dataset.\n\n'
+                f'The {self.country.upper()} Docker build will include this dataset.\n\n'
                 f'Release: https://github.com/{self.repository}/releases/tag/{lock["tag"]}\n\n'
                 f'Manifest SHA-256: `{lock["manifest_sha256"]}`\n\n'
                 f'Archive SHA-256: `{lock["archive_sha256"]}`\n\n'
-                'The serving release and public download were verified before opening this PR. '
-                'Geography remains review_required; coverage gaps and unapproved repairs are preserved.\n')
+                'The serving release and public download were verified before opening this PR.\n')
             url = self.gh('pr', 'create', '--head', branch, '--base', 'main',
                           '--title', 'Update maps data: ' + lock['tag'], '--body-file', str(body))
         else:
@@ -193,26 +195,30 @@ class Publisher:
         if self.fetch_main() != base:
             raise CatalogueError('Local main differs from origin/main. Run git pull --ff-only, then ./package.sh.')
         self.wait_for_ci(base, 'push', 'main')
-        tag = version_tag(digest, sha256(self.root / 'NOTICE.md'), revision)
+        tag = version_tag(digest, sha256(self.notice), revision, country=self.country)
         workspace = self.root / '.local' / 'packages' / tag
         workspace.mkdir(parents=True, exist_ok=True)
         package = workspace / 'distribution'
         if not package.exists():
             say('Packaging the verified serving dataset…')
-            package_dataset(source, package, manifest_sha256=digest, repository=self.repository,
-                            tag=tag, notice=self.root / 'NOTICE.md')
-        lock = verify_package(package, digest, self.root / 'NOTICE.md', self.repository, tag)
+            if self.country == 'us':
+                from us_maps.distribution import package_dataset as build
+            else:
+                build = package_dataset
+            build(source, package, manifest_sha256=digest, repository=self.repository, tag=tag, notice=self.notice)
+        lock = verify_package(package, digest, self.notice, self.repository, tag, country=self.country)
         if self.clean_main() != base:
             raise CatalogueError('Checkout changed while packaging. Rerun from clean main.')
         self.publish(package, base)
-        current = read_lock(self.root / 'dataset.lock.json')
+        lock_path = self.root / self.lock_name
+        current = read_lock(lock_path) if lock_path.exists() else None
         if current == lock:
             commit, url = base, None
         else:
             commit, url = self.lock_pr(lock, base, package)
             self.fetch_main()
             self.git('merge-base', '--is-ancestor', commit, 'FETCH_HEAD')
-            if json.loads(self.git('show', commit + ':dataset.lock.json')) != lock:
+            if json.loads(self.git('show', commit + ':' + self.lock_name)) != lock:
                 raise CatalogueError('Merged dataset lock differs from the verified upload.')
             self.wait_for_ci(commit, 'push', 'main')
             if self.clean_main() != base:
@@ -229,9 +235,10 @@ class Publisher:
         return receipt
 
 
-def version_tag(manifest_digest, notice_digest, revision):
+def version_tag(manifest_digest, notice_digest, revision, *, country="ca"):
     fingerprint = hashlib.sha256((manifest_digest + '\n' + notice_digest).encode()).hexdigest()
-    return f'dataset-{fingerprint[:20]}-r{revision}'
+    prefix = 'dataset-us' if country == 'us' else 'dataset'
+    return f'{prefix}-{fingerprint[:20]}-r{revision}'
 
 
 def selected_source(root):
@@ -254,13 +261,17 @@ def selected_source(root):
     return source, digest
 
 
-def verify_package(package, digest, notice, repository, tag):
+def verify_package(package, digest, notice, repository, tag, *, country="ca"):
     lock = read_lock(package / 'dataset.lock.json')
     if (lock['manifest_sha256'], lock['repository'], lock['tag']) != (digest, repository, tag):
         raise CatalogueError('Cached package differs from the selected release; it will not be overwritten.')
     with tempfile.TemporaryDirectory(dir=package.parent, prefix='verify-') as scratch:
-        unpack_dataset(lock, Path(scratch) / 'unpacked', archive=package / lock['asset'])
-        check_redistribution(read_json(Path(scratch) / 'unpacked/dataset/report.json'))
+        if country == 'us':
+            from us_maps.distribution import unpack_current
+            unpack_current(lock, Path(scratch) / 'unpacked', archive=package / lock['asset'])
+        else:
+            unpack_dataset(lock, Path(scratch) / 'unpacked', archive=package / lock['asset'])
+            check_redistribution(read_json(Path(scratch) / 'unpacked/dataset/report.json'))
     with ZipFile(package / lock['asset']) as archive:
         if archive.read('NOTICE.md') != notice.read_bytes():
             raise CatalogueError('Cached attribution differs from NOTICE.md.')
@@ -284,6 +295,7 @@ def exclusive_run(root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--country', choices=('ca', 'us'), default='ca')
     parser.add_argument('--check', action='store_true', help='Offline data integrity and redistribution check; no GitHub writes')
     parser.add_argument('--revision', type=int, default=1, help='Packaging revision (default 1); increase only to replace an abandoned immutable version')
     parser.add_argument('--timeout', type=int, default=1800, help='Seconds to wait for each CI/merge stage (default 1800)')
@@ -292,15 +304,20 @@ def main():
         parser.error('revision must be 1–9999; timeout must be positive')
     try:
         if not args.check:
-            Publisher(ROOT).clean_main()
+            publisher = Publisher(ROOT, timeout=args.timeout, country=args.country)
+            publisher.clean_main()
         say('Checking the selected dataset and its pinned files…')
-        source, digest = selected_source(ROOT)
+        if args.country == 'us':
+            from us_maps.distribution import selected_source as select_us
+            source, digest = select_us(ROOT)
+        else:
+            source, digest = selected_source(ROOT)
         if args.check:
             say(f'Data integrity and redistribution checks passed. Manifest SHA-256: {digest}\n'
                 'Publishing also requires clean, synchronized main, GitHub authentication and passing CI.')
             return 0
         with exclusive_run(ROOT):
-            Publisher(ROOT, timeout=args.timeout).run(source, digest, args.revision)
+            publisher.run(source, digest, args.revision)
         return 0
     except (CatalogueError, OSError, ValueError) as error:
         print(f'Packaging stopped: {error}', file=sys.stderr)

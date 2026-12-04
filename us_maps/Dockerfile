@@ -7,6 +7,14 @@ COPY LICENSE NOTICE.md ./
 COPY totally_normal_maps/ ./totally_normal_maps/
 COPY us_maps/ ./us_maps/
 
+# A local named us_release context overrides this stage for offline builds.
+FROM service AS download
+COPY us-distribution.lock.json /tmp/distribution.lock.json
+RUN python -m us_maps.distribution /tmp/distribution.lock.json /tmp/distribution
+
+FROM scratch AS us_release
+COPY --from=download /tmp/distribution/dataset/ /
+
 FROM service AS assemble
 ARG US_SELECTION=current
 RUN --network=none --mount=from=us_release,target=/input,ro \

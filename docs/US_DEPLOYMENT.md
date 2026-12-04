@@ -2,7 +2,32 @@
 
 The US image contains the application, the reviewed US dataset lock and one verified US release. Each image serves one country and one dataset version. The lock selects the 50-state and DC candidate as `current` and the display-enabled DC, Maryland and Virginia pilot as `previous`. Keep the previous **image ID or registry digest** as the rollback target. A dataset pin alone does not identify the serving code. [US dataset lock](../us_maps/dataset.lock.json) · [National data preparation](US_NATIONAL_DATASET.md) · [Pilot data preparation](US_PILOT_DATASET.md)
 
-## Build the two images
+## Publish and try the national package
+
+Run `./package.sh --country us --check` to verify the national candidate in `.local/us-national/candidate` against the current US manifest and reviewed Census source inventory. From clean, synchronized main, `./package.sh --country us` creates or verifies a `dataset-us-*` GitHub prerelease. It uploads the national ZIP and its distribution lock, verifies the anonymous download, then updates `us-distribution.lock.json` through a one-file PR and waits for CI. The command prints the **deployable commit**. Use that commit when building, since the initial release tag precedes the first distribution-lock PR.
+
+From a checkout of that deployable commit, run:
+
+```sh
+docker build --file us_maps/Dockerfile --tag tn-maps-us:released .
+export US_MAPS_API_TOKENS="$(python3 -c 'import json,secrets; print(json.dumps({"local":secrets.token_urlsafe(32)}))')"
+docker run --rm --detach --name tn-maps-us-local --read-only --cap-drop=ALL \
+  --security-opt=no-new-privileges -p 127.0.0.1:8011:8000 \
+  -e US_MAPS_ROOT_PATH=/us -e US_MAPS_API_TOKENS tn-maps-us:released
+```
+
+Open `http://127.0.0.1:8011/us/readyz` for the dataset version or `http://127.0.0.1:8011/us/docs` for the interactive API. To make a first authenticated request from the same shell:
+
+```sh
+curl -fsS -H "Authorization: Bearer $(python3 -c 'import json,os; print(json.loads(os.environ["US_MAPS_API_TOKENS"])["local"])')" \
+  http://127.0.0.1:8011/us/v1/datasets/current/summary
+docker stop tn-maps-us-local
+unset US_MAPS_API_TOKENS
+```
+
+The default US Docker build downloads the locked ZIP during assembly. The serving container uses the embedded verified dataset. The ZIP can also be downloaded from the GitHub release and inspected directly. It contains the catalogue, JSON inventory, attribution and DC-area GeoJSON display files under `dataset/`, plus the distribution notice and usage instructions.
+
+## Build the two images from local releases
 
 Use a reviewed source checkout and the national and pilot release directories. Run from the repository root with Docker Buildx. Each named build context is a single prepared release directory. The default selection is current.
 
@@ -15,7 +40,7 @@ docker buildx build --load --file us_maps/Dockerfile \
   --tag tn-maps-us:m6-previous .
 ```
 
-The base image is pinned by digest and the Python dependencies by version. Initial dependency installation may need network access. Release assembly runs with networking disabled. It verifies the reviewed manifest digest, copies the format's allowlisted files into a fresh directory, and verifies the staged copy before committing the image layer. It records the selected US pin inside the image. The ordinary build context has a US-specific file allowlist. The separate named context supplies the dataset. [US Dockerfile](../us_maps/Dockerfile) · [Assembler](../us_maps/deployment.py)
+The base image is pinned by digest and the Python dependencies by version. Initial dependency installation may need network access. Assembly from the prepared release directory runs with networking disabled. It verifies the reviewed manifest digest, copies the format's allowlisted files into a fresh directory, and verifies the staged copy before committing the image layer. It records the selected US pin inside the image. The ordinary build context has a US-specific file allowlist. The separate named context supplies the dataset. [US Dockerfile](../us_maps/Dockerfile) · [Assembler](../us_maps/deployment.py)
 
 At startup the service compares the image's active record with the US lock, verifies the embedded release and loads its indexes. A rejected manifest prevents startup. The packaged service runs as UID/GID 10001 and supports a read-only filesystem. Its health check uses the public `/readyz` route. Readiness reports `country` and the loaded `dataset_version`; `/healthz` reports process liveness. Both return `Cache-Control: no-store`. Point, reach, display and summary routes require a US bearer token. [US API contract](US_PILOT_CONTRACT.md)
 
