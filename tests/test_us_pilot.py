@@ -25,7 +25,7 @@ def fixture(root, *, third_place=None, adjacent_state=False):
     }
     issues = {"us-place-5100003": "missing_geometry"} if third_place is None else {}
     lock = {"boundary_date": "2026-01-01", "product": "Synthetic pilot", "attribution": "Synthetic fixture",
-            "source_crs": "EPSG:4269", "expected_counts": {"51": {"state": 1, "county": 3, "place": 3}},
+            "documentation": "https://example.org/fixture", "source_crs": "EPSG:4269", "expected_counts": {"51": {"state": 1, "county": 3, "place": 3}},
             "reviewed_geometry_issues": issues, "files": []}
     if adjacent_state:
         adjacent = shapely.box(-75, 37, -74, 38)
@@ -39,6 +39,9 @@ def fixture(root, *, third_place=None, adjacent_state=False):
         fields = ["GEOID", "LSAD", "CLASSFP", "MTFCC", "STATEFP", "GEOIDFQ", "NAME", "FUNCSTAT"]
         records = [(*f[:4], f[0][:2], f[0], "Same Name", "A") for f in features]
         cols = [np.array(col, dtype=object) for col in zip(*records)]
+        if layer == "county":
+            fields.append("CBSAFP")
+            cols.append(np.array(["47900"] * len(features), dtype=object))
         write(root / (name + ".shp"), shapely.to_wkb([f[4] for f in features]), cols, fields,
               geometry_type="Polygon", crs="EPSG:4269", driver="ESRI Shapefile")
         archive = root / (name + ".zip")

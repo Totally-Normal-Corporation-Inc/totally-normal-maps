@@ -5,18 +5,21 @@ from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 import re
+import shutil
 import sqlite3
 
 from pyogrio.raw import read
 import shapely
 
 from totally_normal_maps.catalogue import geometry_issue, new_directory, read_json, sha256, write_json
+from . import display
 
 
 SOURCE_LOCK = Path(__file__).with_name("tiger2026.json")
 FILES = ("catalogue.sqlite3", "inventory.json", "sources.json")
 LAYERS = {"state": 2, "county": 5, "place": 7}
 RELEASE_FORMAT = "us-pilot-release.v1"
+DISPLAY_FORMAT = "us-pilot-release.v2"
 
 
 @dataclass
@@ -186,10 +189,8 @@ def open_readonly(path):
         yield db
 
 
-def verify(directory, expected_version=None):
+def load_release(directory, expected_version=None):
     directory = Path(directory)
-    if {p.name for p in directory.iterdir()} != {*FILES, "manifest.json"}:
-        raise ValueError("Unexpected release file inventory")
     if any(p.is_symlink() or not p.is_file() for p in directory.iterdir()):
         raise ValueError("Invalid release file")
     manifest = directory / "manifest.json"
@@ -197,9 +198,15 @@ def verify(directory, expected_version=None):
     if expected_version is not None and version != expected_version:
         raise ValueError("Dataset version differs from pin")
     contents = read_json(manifest)
-    if contents["format"] != RELEASE_FORMAT or set(contents["files"]) != set(FILES):
+    formats = {RELEASE_FORMAT: FILES, DISPLAY_FORMAT: (*FILES, *display.LIMITS)}
+    names = formats.get(contents["format"])
+    if names is None or set(contents["files"]) != set(names):
         raise ValueError("Unknown release format or file inventory")
-    for name in FILES:
+    if {p.name for p in directory.iterdir()} != {*names, "manifest.json"}:
+        raise ValueError("Unexpected release file inventory")
+    for name in names:
+        if name in display.LIMITS and (directory / name).stat().st_size > display.LIMITS[name]:
+            raise ValueError(f"Oversized display file: {name}")
         path = directory / name
         if contents["files"][name] != {"bytes": path.stat().st_size, "sha256": sha256(path)}:
             raise ValueError(f"Release integrity check failed: {name}")
@@ -211,6 +218,44 @@ def verify(directory, expected_version=None):
             raise ValueError("Catalogue failed integrity checks")
         if read_json(directory / "inventory.json") != inventory(db, lock):
             raise ValueError("Inventory differs from catalogue")
+        packages = (display.DisplayIndex(directory, db, lock, contents["files"], version)
+                    if contents["format"] == DISPLAY_FORMAT else None)
+    return version, packages
+
+
+def verify(directory, expected_version=None):
+    version, packages = load_release(directory, expected_version)
+    if packages:
+        directory = Path(directory)
+        with open_readonly(directory / "catalogue.sqlite3") as db:
+            for name, expected in display.prepared_files(db, read_json(directory / "sources.json")).items():
+                if (directory / name).read_bytes() != expected:
+                    raise ValueError(f"Display file differs from source preparation: {name}")
+    return version
+
+
+def seal(staging, release_format, names):
+    write_json(staging / "manifest.json", {
+        "format": release_format,
+        "files": {name: {"bytes": (staging / name).stat().st_size, "sha256": sha256(staging / name)}
+                  for name in names}})
+    return verify(staging)
+
+
+def prepare_display(source, destination, expected_version):
+    source = Path(source)
+    verify(source, expected_version)
+    manifest = read_json(source / "manifest.json")
+    if manifest["format"] != RELEASE_FORMAT:
+        raise ValueError("Display preparation requires a lookup-only base release")
+    with new_directory(destination) as staging:
+        for name in (*FILES, "manifest.json"):
+            shutil.copyfile(source / name, staging / name)
+        verify(staging, expected_version)
+        with open_readonly(staging / "catalogue.sqlite3") as db:
+            for name, content in display.prepared_files(db, read_json(staging / "sources.json")).items():
+                (staging / name).write_bytes(content)
+        version = seal(staging, DISPLAY_FORMAT, (*FILES, *display.LIMITS))
     return version
 
 
@@ -223,11 +268,7 @@ def build(inputs, destination):
         write_json(staging / "sources.json", lock)
         with open_readonly(staging / "catalogue.sqlite3") as db:
             write_json(staging / "inventory.json", inventory(db, lock))
-        write_json(staging / "manifest.json", {
-            "format": RELEASE_FORMAT,
-            "files": {name: {"bytes": (staging / name).stat().st_size, "sha256": sha256(staging / name)}
-                      for name in FILES}})
-        version = verify(staging)
+        version = seal(staging, RELEASE_FORMAT, FILES)
     return version
 
 
@@ -237,12 +278,18 @@ def main():
     build_cmd = commands.add_parser("build")
     build_cmd.add_argument("sources", type=Path)
     build_cmd.add_argument("destination", type=Path)
+    prepare = commands.add_parser("prepare-display")
+    prepare.add_argument("source", type=Path)
+    prepare.add_argument("destination", type=Path)
+    prepare.add_argument("--version", required=True)
     verify_cmd = commands.add_parser("verify")
     verify_cmd.add_argument("directory", type=Path)
     verify_cmd.add_argument("--version")
     args = parser.parse_args()
     if args.command == "build":
         print(build(args.sources, args.destination))
+    elif args.command == "prepare-display":
+        print(prepare_display(args.source, args.destination, args.version))
     else:
         print(verify(args.directory, args.version))
 

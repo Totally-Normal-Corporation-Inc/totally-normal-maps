@@ -2,20 +2,29 @@
 import argparse
 from contextlib import asynccontextmanager
 import json
+import logging
 import os
 from pathlib import Path
 from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import JSONResponse
+from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel
 
-from totally_normal_maps.api import AccessMiddleware, PointInput, Settings
+from totally_normal_maps.api import (AccessMiddleware, PointInput, Settings, display_artifact_response,
+                                     display_descriptor_response)
 from totally_normal_maps.catalogue import CatalogueError
 from totally_normal_maps.circle import CircleUnavailable
+from totally_normal_maps.display_packages import PackageError
+from .display import Descriptor
 from .lookup import Incomplete, PlaceCircle, PlaceQuery, REVISION, USLookup
+
+
+class DisplayGroup(BaseModel):
+    id: str
+    place_ids: list[str]
 
 
 class PilotSummary(BaseModel):
@@ -28,6 +37,7 @@ class PilotSummary(BaseModel):
     layer: Literal["census"]
     coverage_by_level: dict[str, list[str]]
     operations: dict[str, int]
+    display_group: DisplayGroup | None = None
 
 
 class LevelIDs(BaseModel):
@@ -86,13 +96,25 @@ def create_app(settings):
     # AccessMiddleware authenticates before routing, including validation errors.
     bearer = HTTPBearer(auto_error=False)
 
-    def dataset(request: Request, if_match: Annotated[str | None, Header()] = None):
-        if request.query_params or len(request.headers.getlist("If-Match")) > 1:
+    def pinned_dataset(request: Request, if_match: Annotated[str | None, Header()] = None):
+        if len(request.headers.getlist("If-Match")) > 1:
             raise HTTPException(422, "Unexpected query parameters or repeated precondition.")
         data = request.app.state.dataset
         if if_match is not None and if_match != f'"{data.version}"':
             raise HTTPException(412, "Dataset version differs.")
         return data
+
+    def dataset(request: Request, data=Depends(pinned_dataset)):
+        if request.query_params:
+            raise HTTPException(422, "Unexpected query parameters.")
+        return data
+
+    @app.exception_handler(PackageError)
+    async def package_error(request, exc):
+        if exc.status == 503:
+            logging.getLogger(__name__).error("Display artifact unavailable for US release %s",
+                                              request.app.state.dataset.version, exc_info=exc)
+        return JSONResponse({"error": exc.code}, status_code=exc.status, headers={"Cache-Control": "private, no-store"})
 
     @app.exception_handler(RequestValidationError)
     async def invalid(request, exc):
@@ -123,7 +145,7 @@ def create_app(settings):
     errors = {409: {"model": CoverageError}, 412: {"description": "Stale precondition"},
               503: {"description": "Calculation or service unavailable"}}
 
-    @app.get("/v1/datasets/current/summary", dependencies=protected)
+    @app.get("/v1/datasets/current/summary", dependencies=protected, response_model_exclude_none=True)
     def summary(data=Depends(dataset)) -> PilotSummary:
         return data.summary
 
@@ -142,6 +164,37 @@ def create_app(settings):
         if body.offset and "If-Match" not in request.headers:
             raise HTTPException(428, "Continuation requires a quoted US dataset version.")
         return data.circle(body)
+
+    descriptor_path = "/v1/areas/{area_id}/display-package"
+    display_errors = {304: {"description": "Representation unchanged"}, 401: {"description": "Bearer token required"},
+                      404: {"description": "Unknown area or artifact"}, 412: {"description": "Stale dataset pin"},
+                      429: {"description": "Request limit reached"}, 503: {"description": "File unavailable"}}
+
+    @app.get(descriptor_path, dependencies=protected, response_model=Descriptor,
+             responses={**display_errors, 409: {"description": "Place has no prepared package"}})
+    @app.head(descriptor_path, dependencies=protected, response_model=Descriptor)
+    def descriptor(area_id: str, request: Request, layer: Literal["census"] = "census", data=Depends(pinned_dataset)):
+        if set(request.query_params) - {"layer"} or len(request.query_params.getlist("layer")) > 1:
+            raise PackageError(422, "unsupported_parameter")
+        level = data.area_levels.get(area_id)
+        if level is None:
+            raise PackageError(404, "unknown_area")
+        if level != "place":
+            raise PackageError(422, "unsupported_root")
+        if not data.packages or area_id not in data.packages.responses:
+            raise PackageError(409, "package_not_built")
+        return display_descriptor_response(request, *data.packages.responses[area_id])
+
+    artifact_path = "/v1/display-packages/{geometry_sha256}.geojson"
+
+    @app.get(artifact_path, dependencies=protected, response_class=FileResponse,
+             responses={**display_errors, 200: {"content": {"application/geo+json": {}}},
+                        406: {"description": "Unsupported content encoding"}})
+    @app.head(artifact_path, dependencies=protected, response_class=FileResponse)
+    def artifact(geometry_sha256: str, request: Request, data=Depends(dataset)):
+        if not data.packages:
+            raise PackageError(404, "unknown_artifact")
+        return display_artifact_response(request, data.packages, geometry_sha256)
 
     return app
 

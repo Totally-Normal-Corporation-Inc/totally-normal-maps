@@ -310,6 +310,29 @@ class BatchResult(BaseModel):
     results: list[LookupResult]
 
 
+def display_descriptor_response(request, body, etag):
+    headers = {'ETag': etag, 'Cache-Control': 'private, no-store', 'Vary': 'Authorization'}
+    if etag_matches(request.headers.get('If-None-Match'), etag):
+        return Response(status_code=304, headers=headers)
+    headers['Content-Length'] = str(len(body))
+    return Response(b'' if request.method == 'HEAD' else body, media_type='application/json', headers=headers)
+
+
+def display_artifact_response(request, packages, geometry_sha256):
+    if 'range' in request.headers: raise PackageError(422, 'range_not_supported')
+    encoding = negotiate_encoding(request.headers.get('Accept-Encoding'))
+    path, spec = packages.artifact(geometry_sha256, encoding)
+    etag = '"' + spec['sha256'] + '"'
+    headers = {'ETag': etag, 'Cache-Control': 'private, no-store', 'Vary': 'Authorization, Accept-Encoding'}
+    if encoding == 'gzip': headers['Content-Encoding'] = 'gzip'
+    if etag_matches(request.headers.get('If-None-Match'), etag):
+        return Response(status_code=304, headers=headers)
+    headers.update({'Content-Length': str(spec['bytes']), 'Accept-Ranges': 'none'})
+    # FileResponse handles HEAD without reading the body and supplies the same
+    # file metadata headers (including Last-Modified) as GET.
+    return FileResponse(path, media_type='application/geo+json', headers=headers)
+
+
 def create_app(settings=None):
     settings = settings or Settings.from_env()
 
@@ -606,11 +629,7 @@ def create_app(settings=None):
     def display_package(area_id: str, request: Request, layer: Literal['administrative'] = 'administrative'):
         data = package_data(request, {'layer'})
         body, etag = data.packages.descriptor(area_id)
-        headers = {'ETag': etag, 'Cache-Control': 'private, no-store', 'Vary': 'Authorization'}
-        if etag_matches(request.headers.get('If-None-Match'), etag):
-            return Response(status_code=304, headers=headers)
-        headers['Content-Length'] = str(len(body))
-        return Response(b'' if request.method == 'HEAD' else body, media_type='application/json', headers=headers)
+        return display_descriptor_response(request, body, etag)
 
     artifact_responses = {**package_responses, 200: {'content': {'application/geo+json': {}}}}
 
@@ -620,18 +639,7 @@ def create_app(settings=None):
                    response_class=FileResponse, tags=['Display packages'], responses=artifact_responses)
     def display_artifact(geometry_sha256: str, request: Request):
         data = package_data(request, set())
-        if 'range' in request.headers: raise PackageError(422, 'range_not_supported')
-        encoding = negotiate_encoding(request.headers.get('Accept-Encoding'))
-        path, spec = data.packages.artifact(geometry_sha256, encoding)
-        etag = '"' + spec['sha256'] + '"'
-        headers = {'ETag': etag, 'Cache-Control': 'private, no-store', 'Vary': 'Authorization, Accept-Encoding'}
-        if encoding == 'gzip': headers['Content-Encoding'] = 'gzip'
-        if etag_matches(request.headers.get('If-None-Match'), etag):
-            return Response(status_code=304, headers=headers)
-        headers.update({'Content-Length': str(spec['bytes']), 'Accept-Ranges': 'none'})
-        # FileResponse handles HEAD without reading the body and supplies the same
-        # file metadata headers (including Last-Modified) as GET.
-        return FileResponse(path, media_type='application/geo+json', headers=headers)
+        return display_artifact_response(request, data.packages, geometry_sha256)
 
     @app.get('/v1/areas/{area_id}', response_model=AreaDetail, tags=['Areas'])
     def detail(area_id: str, request: Request):

@@ -8,7 +8,8 @@ import shapely
 from totally_normal_maps.catalogue import geometry_issue, read_json
 from totally_normal_maps.circle import (Budget, CircleInput, CirclePredicate, CircleQuery, CircleUnavailable,
                                        circle_page, polygon_parts)
-from .pilot import LAYERS, open_readonly, verify
+from .display import GROUP_ID
+from .pilot import LAYERS, load_release, open_readonly
 
 
 REVISION = 1
@@ -52,7 +53,8 @@ class LayerIndex:
 
 class USLookup:
     def __init__(self, directory, expected_version):
-        self.version = verify(directory, expected_version)
+        self.version, self.packages = load_release(directory, expected_version)
+        self.area_levels = {}
         sources = read_json(directory / "sources.json")
         if sources["source_crs"] != "EPSG:4269":
             raise ValueError("Unexpected assignment CRS")
@@ -62,6 +64,7 @@ class USLookup:
         with open_readonly(directory / "catalogue.sqlite3") as db:
             for uid, layer, fips, wkb, issue in db.execute(
                     "SELECT id, layer, statefp, assignment_wkb, unavailable_reason FROM areas ORDER BY id"):
+                self.area_levels[uid] = layer
                 if issue:
                     if layer != "place":
                         raise ValueError("Incomplete state or county assignment")
@@ -86,6 +89,10 @@ class USLookup:
             "coverage_by_level": {layer: sorted(sources["expected_counts"]) for layer in LAYERS},
             "operations": {"point_lookup": 1, "place_circle": REVISION},
         }
+
+        if self.packages:
+            self.summary["operations"]["place_display_package"] = 1
+            self.summary["display_group"] = {"id": GROUP_ID, "place_ids": sorted(self.packages.responses)}
 
     def point(self, longitude, latitude):
         point = shapely.Point(longitude, latitude)

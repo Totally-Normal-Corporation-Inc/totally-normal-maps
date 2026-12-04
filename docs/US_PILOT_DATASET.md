@@ -24,7 +24,7 @@ mkdir -p .local/us-pilot/tiger2026
 .venv/bin/python -m unittest tests.test_us_pilot -v
 ```
 
-Choose a fresh output directory for every build. The builder checks the source pins before parsing the shapefiles. It stages a complete release, verifies it, and renames it into place. An existing release remains usable after a failed build. Each release contains four files.
+Choose a fresh output directory for every build. The builder checks the source pins before parsing the shapefiles. It stages a complete release, verifies it, and renames it into place. An existing release remains usable after a failed build. The lookup-only base release contains four files.
 
 | File | Contents |
 |---|---|
@@ -34,6 +34,21 @@ Choose a fresh output directory for every build. The builder checks the source p
 | `manifest.json` | Format revision and exact SHA-256 and byte count of the other three files. Its own SHA-256 is the dataset version. |
 
 Pin a trusted build using `verify DIRECTORY --version VERSION`. Verification checks the release file allowlist, all payload hashes, the source lock, SQLite integrity and foreign keys, and reconciles jurisdiction, relationship and qualification counts with the inventory. Without an external pin the verifier checks internal consistency. Rebuild into a second directory and compare both reported versions and files with `diff -qr FIRST SECOND`. This checkout-based pilot has one reviewed source vintage. Production locks, packaging, activation and rollback rehearsal are milestone 5.
+
+## Prepare the display-enabled release
+
+Run the second offline build against the pinned base. Use a fresh output directory. Both commands below use the versions produced locally from the 2026 inputs.
+
+```sh
+.venv/bin/python -m us_maps.pilot prepare-display .local/us-pilot/release .local/us-pilot/release-display \
+  --version 5289c30eeaf1494d742719397003ec23879ec53bd5102653c72d919a0a2fdab3
+.venv/bin/python -m us_maps.pilot verify .local/us-pilot/release-display \
+  --version dc61ebe0d4e18077c314dc59e4a45b9084a2cd41b93111e4490ac666adae804f
+```
+
+The new manifest format `us-pilot-release.v2` binds the original SQLite catalogue, inventory and source lock plus `dc-core.json` (base descriptor), `dc-core.geojson` (canonical geometry) and `dc-core.geojson.gz` (reproducible wire encoding). Two independent preparations produced byte-identical releases. The offline verifier reproduces the three display files from the source catalogue and compares their bytes. A missing or disputed group member, a missing county affiliation, or a failed geometry or integrity check prevents the new directory from being published.
+
+To run the display-enabled API, use the same US bearer token configuration, pass the new release directory to `us_maps.api` and pin its own version. Startup checks the sealed file inventory and hashes, decoded gzip contents, feature IDs, counts, bounds, membership and attribution, and caches five small response descriptors. Both delivery encodings remain file-backed. A lookup-only v1 release can still be opened using its original pin. [HTTP contract and timings](US_PILOT_CONTRACT.md#first-shared-map)
 
 ## Geometry and county membership
 

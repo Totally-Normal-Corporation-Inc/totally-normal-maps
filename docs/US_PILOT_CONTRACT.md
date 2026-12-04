@@ -1,6 +1,6 @@
 # US pilot geography contract
 
-Revision 1 covers the District of Columbia, Maryland and Virginia. The local read-only API serves the verified dataset through the summary, point lookup and circle routes below. The display group is scheduled for milestone 4. [Roadmap](US_MAPS_ROADMAP.md) · [Build and inventory](US_PILOT_DATASET.md)
+Revision 1 covers the District of Columbia, Maryland and Virginia. The local read-only API serves the verified dataset through the summary, point lookup and circle routes below. The display-enabled release also serves the five-place group described below. [Roadmap](US_MAPS_ROADMAP.md) · [Build and inventory](US_PILOT_DATASET.md)
 
 ## What a consumer can select
 
@@ -8,7 +8,7 @@ A US area ID is `us-<level>-<GEOID>` with leading zeros preserved. The three lev
 
 States are the browsing parents of both counties and places. A separate relationship makes a place discoverable from every county with which it shares positive area. A line or point of contact contributes no membership. Arlington CDP and Arlington County have separate roles. Alexandria has a place ID and an independent-city county ID. A point can match both. A reach query selecting places emits only its place ID.
 
-On the local US endpoint, authenticated `GET /v1/datasets/current/summary` advertises `country=US`, `dataset_version`, the Census vintage and US contract revision, supported operations and their revisions, and the jurisdictions covered per level. For this pilot the layer is `census` and all three levels have state FIPS coverage `["11","24","51"]`. The current operations are `point_lookup: 1` and `place_circle: 1`. Consumers pin subsequent reads using the US dataset version and key their results by provider and operation revision. The selected version is the SHA-256 of the US release manifest.
+On the local US endpoint, authenticated `GET /v1/datasets/current/summary` advertises `country=US`, `dataset_version`, the Census vintage and US contract revision, supported operations and their revisions, and the jurisdictions covered per level. For this pilot the layer is `census` and all three levels have state FIPS coverage `["11","24","51"]`. Both releases advertise `point_lookup: 1` and `place_circle: 1`. The display-enabled release also advertises `place_display_package: 1` and the roster in `display_group.place_ids`. Consumers pin subsequent reads using the US dataset version and key their results by provider and operation revision. The selected version is the SHA-256 of the US release manifest.
 
 ## Point and reach semantics
 
@@ -65,12 +65,40 @@ The offline checker starts an authenticated in-process HTTP service. It independ
 
 Use one curated five-place group, `us-display-dc-core`, for initial display. The selection rule is the following fixed roster of DC and four nearby pilot communities. Every member's containing county has the Census core-based statistical area code 47900 in the pinned county file. This roster bounds the first map and makes no claim to cover the entire metropolitan area. [Source inventory](../us_maps/tiger2026.json)
 
-| Place | Selection ID |
-|---|---|
-| Washington, DC | `us-place-1150000` |
-| Alexandria, VA | `us-place-5101000` |
-| Arlington CDP, VA | `us-place-5103000` |
-| Bethesda CDP, MD | `us-place-2407125` |
-| Silver Spring CDP, MD | `us-place-2472450` |
+| Place | Selection ID | County establishing CBSA 47900 membership |
+|---|---|---|
+| Washington, DC | `us-place-1150000` | District of Columbia, `11001` |
+| Alexandria, VA | `us-place-5101000` | Alexandria independent city, `51510` |
+| Arlington CDP, VA | `us-place-5103000` | Arlington County, `51013` |
+| Bethesda CDP, MD | `us-place-2407125` | Montgomery County, `24031` |
+| Silver Spring CDP, MD | `us-place-2472450` | Montgomery County, `24031` |
 
-Each selection resolves to the same prepared group geometry and uses the selected place's own display bounds for initial framing. A group is a display selection only. Changing it has no effect on administrative relationships or reach. Milestone 4 will publish actual byte sizes, geometry identity and focus bounds after building the display artifact.
+### Opening a selection
+
+1. Read `GET /v1/datasets/current/summary` with the server-held US bearer token. Discover the display capability, member IDs and current US dataset version.
+2. Request `GET /v1/areas/{place_id}/display-package?layer=census` with the quoted US version in `If-Match`. The layer defaults to `census`. The descriptor (`us-place-display-package.v1`, revision 1) supplies the requested ID, its `viewport_bbox`, the group extent, member IDs, actual browsing parents, county affiliations, source attribution and geometry reference. Bounds use west, south, east, north order.
+3. Reuse locally verified bytes for `geometry.sha256`, or request the returned `/v1/display-packages/{sha256}.geojson` path once, with the same token and dataset pin. Identity and gzip serve the existing `area-display-geometry.v1` FeatureCollection. Hash the **decoded** bytes. Retain the attribution with the artifact.
+4. Draw the group and fit the requested place's `viewport_bbox`. Switching from Washington to Alexandria only requires a new descriptor. For example, Washington's bounds are `[-77.119759, 38.791645, -76.909393, 38.995845]` and Alexandria's are `[-77.144359, 38.785216, -77.037288, 38.844923]`.
+
+Both routes support GET, HEAD and authenticated conditional reads. `If-Match` pins the dataset before `If-None-Match` can return 304. The two transfer encodings have distinct strong ETags. Responses are private/no-store and artifact responses vary on Authorization and Accept-Encoding. A missing package for a known place returns 409, unknown areas and hashes return 404, unsupported roots, layers, parameters and byte ranges return 422, and unacceptable encodings return 406. A file that fails its serving check returns 503. Lookup-only releases advertise only their lookup capabilities.
+
+The offline builder checks county CBSA codes, projects the five polygons to NAD83 / UTM zone 18N, simplifies their shared coverage at a 15 m tolerance, and rounds geographic coordinates to six decimal places. It checks topology, polygon components and hole counts. The five shapes use 1,484 display vertices, including ring closures, from 17,425 source vertices. Point and circle queries continue using the full assignment catalogue.
+
+### Local acceptance on December 4, 2026
+
+The five descriptors are 2,162–2,163 bytes. Each references the same 34,756-byte canonical artifact (9,177 bytes gzip), SHA-256 `21b158ae06808ce83f27774a496eb045005fab930e5409217e85c648dadfffa4`. The synthetic release-update test changes a place name and verifies a new dataset pin and descriptor ETag while both geometry encodings stay byte-identical.
+
+```sh
+.venv/bin/python -m us_maps.check_display .local/us-pilot/release-display \
+  --version dc61ebe0d4e18077c314dc59e4a45b9084a2cd41b93111e4490ac666adae804f --samples 10
+.venv/bin/python -m us_maps.acceptance .local/us-pilot/release-display
+```
+
+Ten trials rotated the selected place across fresh app instances. Each request opened a new loopback TCP connection. Cold values cover the first descriptor and first gzip request after startup verification, with advisory page-cache eviction for the gzip file. Warm values cover the next request for each representation. Measurements used Python 3.14.7 on x86-64 Linux, Intel Core i5-3210M, with the repository regression suite also running. The measured interval begins at the HTTP request and ends at the indicated byte. Network transit beyond loopback, startup, basemap loading and browser rendering require separate measurements.
+
+| Representation | Median first byte | p95 first byte | Median complete | p95 complete |
+|---|---:|---:|---:|---:|
+| Cold descriptor | 10.9 ms | 108.2 ms | 10.9 ms | 108.3 ms |
+| Warm descriptor | 13.7 ms | 16.7 ms | 13.7 ms | 16.7 ms |
+| Cold gzip artifact | 22.0 ms | 63.4 ms | 22.0 ms | 63.5 ms |
+| Warm gzip artifact | 15.6 ms | 48.9 ms | 15.6 ms | 49.0 ms |
