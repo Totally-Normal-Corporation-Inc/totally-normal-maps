@@ -13,7 +13,7 @@ from totally_normal_maps.catalogue import read_json, sha256, write_json
 from us_maps import pilot
 
 
-def fixture(root):
+def fixture(root, *, third_place=None, adjacent_state=False):
     state = shapely.box(-78, 37, -75, 38)
     a, b, c = [shapely.box(x, 37, x + 1, 38) for x in (-78, -77, -76)]
     rows = {
@@ -21,14 +21,23 @@ def fixture(root):
         "county": [("51001", "06", "H1", "G4020", a), ("51003", "06", "H1", "G4020", b),
                    ("51501", "25", "C7", "G4020", c)],
         "place": [("5100001", "43", "C1", "G4110", shapely.box(-77.5, 37.3, -76, 37.5)),
-                  ("5100002", "25", "C7", "G4110", c), ("5100003", "57", "U1", "G4210", None)],
+                  ("5100002", "25", "C7", "G4110", c), ("5100003", "57", "U1", "G4210", third_place)],
     }
-    lock = {"source_crs": "EPSG:4269", "expected_counts": {"51": {"state": 1, "county": 3, "place": 3}},
-            "reviewed_geometry_issues": {"us-place-5100003": "missing_geometry"}, "files": []}
-    for layer, features in rows.items():
-        name = layer + "_test"
+    issues = {"us-place-5100003": "missing_geometry"} if third_place is None else {}
+    lock = {"boundary_date": "2026-01-01", "product": "Synthetic pilot", "attribution": "Synthetic fixture",
+            "source_crs": "EPSG:4269", "expected_counts": {"51": {"state": 1, "county": 3, "place": 3}},
+            "reviewed_geometry_issues": issues, "files": []}
+    if adjacent_state:
+        adjacent = shapely.box(-75, 37, -74, 38)
+        rows["state"].append(("24", "00", "", "G4000", adjacent))
+        rows["county"].append(("24001", "06", "H1", "G4020", adjacent))
+        rows["md_place"] = [("2400001", "57", "U1", "G4210", shapely.box(-75, 37.2, -74.6, 37.8))]
+        lock["expected_counts"]["24"] = {"state": 1, "county": 1, "place": 1}
+    for source, features in rows.items():
+        layer = source.split("_")[-1]
+        name = source + "_test"
         fields = ["GEOID", "LSAD", "CLASSFP", "MTFCC", "STATEFP", "GEOIDFQ", "NAME", "FUNCSTAT"]
-        records = [(*f[:4], "51", f[0], "Same Name", "A") for f in features]
+        records = [(*f[:4], f[0][:2], f[0], "Same Name", "A") for f in features]
         cols = [np.array(col, dtype=object) for col in zip(*records)]
         write(root / (name + ".shp"), shapely.to_wkb([f[4] for f in features]), cols, fields,
               geometry_type="Polygon", crs="EPSG:4269", driver="ESRI Shapefile")
@@ -37,7 +46,7 @@ def fixture(root):
             for path in sorted(root.glob(name + ".*")):
                 if path != archive:
                     z.write(path, path.name)
-        lock["files"].append({"layer": layer, "scope": "51" if layer == "place" else "us",
+        lock["files"].append({"layer": layer, "scope": features[0][0][:2] if layer == "place" else "us",
                               "filename": archive.name, "bytes": archive.stat().st_size, "sha256": sha256(archive)})
     pin = root / "lock.json"
     write_json(pin, lock)

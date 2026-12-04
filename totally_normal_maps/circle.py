@@ -191,6 +191,9 @@ class CirclePredicate:
         if polygon.covers(self.point):
             self.budget.check()
             return True
+        return self.intersects_boundary(polygon)
+
+    def intersects_boundary(self, polygon):
         for ring in (polygon.exterior, *polygon.interiors):
             self.budget.check(vertices=len(ring.coords))
             coords = np.asarray(ring.coords)[:, :2]
@@ -329,10 +332,15 @@ class CircleIndex:
             if c.uid not in matches and predicate.intersects(c.geometry):
                 matches.add(c.uid)
         predicate.budget.check()
-        ids = sorted(matches)
-        if request.offset > len(ids):
-            raise CatalogueError('Circle offset is beyond the complete result.')
-        items = ids[request.offset:request.offset + request.limit]
-        end = request.offset + len(items)
-        return CircleResult(**envelope, offset=request.offset, limit=request.limit, total=len(ids),
-            next_offset=end if end < len(ids) else None, items=[{'id': uid} for uid in items])
+        return CircleResult(**envelope, **circle_page(matches, request, 'municipality'))
+
+
+def circle_page(matches, request, level):
+    """Paginate only after the provider has established complete membership."""
+    ids = sorted(matches)
+    if request.offset > len(ids):
+        raise CatalogueError('Circle offset is beyond the complete result.')
+    end = min(request.offset + request.limit, len(ids))
+    return {'offset': request.offset, 'limit': request.limit, 'total': len(ids),
+            'next_offset': end if end < len(ids) else None,
+            'items': [{'id': uid, 'level': level} for uid in ids[request.offset:end]]}

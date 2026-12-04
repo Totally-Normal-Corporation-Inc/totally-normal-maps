@@ -52,7 +52,7 @@ An unexpected invalid or missing polygon aborts the build. A reviewed place geom
 | Virginia | 1 | 95 | 38 | 0 | 227 | 473 |
 | **Total** | **3** | **118** | **39** | **1** | **385** | **852** |
 
-The release contains 1,398 areas, 1,267 place/county relationships, 30 multi-county places and 40 equivalent-role pairs. Every area has full assignment geometry. The acceptance command checks six point inputs including the two sides of Farmville, county membership, CBSA evidence for all five display selections and footprint witnesses for both 80 km circles. The reach result across all pages and shared display bytes belong to the next milestones.
+The release contains 1,398 areas, 1,267 place/county relationships, 30 multi-county places and 40 equivalent-role pairs. Every area has full assignment geometry. The acceptance command checks six point inputs including the two sides of Farmville, county membership, CBSA evidence for all five display selections and footprint witnesses for both 80 km circles. The same command now also checks real HTTP point results, reaches every Hughesville page and verifies the out-of-coverage response. [Milestone 3 acceptance](US_PILOT_CONTRACT.md#reproduce-the-real-http-acceptance-check)
 
 Two local builds produced the following manifest SHA-256.
 

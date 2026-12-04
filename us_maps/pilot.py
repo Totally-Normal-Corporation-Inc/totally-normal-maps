@@ -1,7 +1,7 @@
 """Build and verify the local US pilot release from five pinned TIGER archives."""
 import argparse
 from collections import Counter, defaultdict
-from contextlib import closing
+from contextlib import closing, contextmanager
 from dataclasses import dataclass
 from pathlib import Path
 import re
@@ -177,9 +177,13 @@ def inventory(db, lock):
     }
 
 
+@contextmanager
 def open_readonly(path):
     uri = path.resolve().as_uri() + "?immutable=1&mode=ro"
-    return closing(sqlite3.connect(uri, uri=True))
+    with closing(sqlite3.connect(uri, uri=True)) as db:
+        db.execute("PRAGMA trusted_schema=OFF")
+        db.execute("PRAGMA query_only=ON")
+        yield db
 
 
 def verify(directory, expected_version=None):

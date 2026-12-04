@@ -1,0 +1,165 @@
+"""Local HTTP entry point for the independently pinned US pilot."""
+import argparse
+from contextlib import asynccontextmanager
+import json
+import os
+from pathlib import Path
+from typing import Annotated, Literal
+
+from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.security import HTTPBearer
+from pydantic import BaseModel
+
+from totally_normal_maps.api import AccessMiddleware, PointInput, Settings
+from totally_normal_maps.catalogue import CatalogueError
+from totally_normal_maps.circle import CircleUnavailable
+from .lookup import Incomplete, PlaceCircle, PlaceQuery, REVISION, USLookup
+
+
+class PilotSummary(BaseModel):
+    country: Literal["US"]
+    dataset_version: str
+    contract_revision: int
+    boundary_date: str
+    source: str
+    attribution: str
+    layer: Literal["census"]
+    coverage_by_level: dict[str, list[str]]
+    operations: dict[str, int]
+
+
+class LevelIDs(BaseModel):
+    state: list[str]
+    county: list[str]
+    place: list[str]
+
+
+class PointResult(BaseModel):
+    dataset_version: str
+    representation_revision: Literal[1]
+    matches: LevelIDs
+
+
+class PlaceItem(BaseModel):
+    id: str
+    level: Literal["place"]
+
+
+class ReachResult(BaseModel):
+    dataset_version: str
+    representation_revision: Literal[1]
+    coverage_complete: Literal[True]
+    query: PlaceQuery
+    offset: int
+    limit: int
+    total: int
+    next_offset: int | None
+    items: list[PlaceItem]
+
+
+class CoverageError(BaseModel):
+    error: Literal["coverage_incomplete"]
+    reason: Literal["outside_pilot_coverage", "uncertain_place_geometry"]
+    affected_state_ids: list[str]
+    dataset_version: str
+    representation_revision: Literal[1]
+    coverage_complete: Literal[False]
+
+
+def create_app(settings):
+    if not settings.tokens or not settings.manifest_sha256:
+        raise ValueError("US pilot requires its own tokens and a pinned release")
+
+    @asynccontextmanager
+    async def lifespan(app):
+        app.state.dataset = USLookup(settings.dataset, settings.manifest_sha256)
+        try:
+            yield
+        finally:
+            del app.state.dataset
+
+    app = FastAPI(title="US Maps pilot", version="1", lifespan=lifespan)
+    app.add_middleware(AccessMiddleware, settings=settings)
+
+    # AccessMiddleware authenticates before routing, including validation errors.
+    bearer = HTTPBearer(auto_error=False)
+
+    def dataset(request: Request, if_match: Annotated[str | None, Header()] = None):
+        if request.query_params or len(request.headers.getlist("If-Match")) > 1:
+            raise HTTPException(422, "Unexpected query parameters or repeated precondition.")
+        data = request.app.state.dataset
+        if if_match is not None and if_match != f'"{data.version}"':
+            raise HTTPException(412, "Dataset version differs.")
+        return data
+
+    @app.exception_handler(RequestValidationError)
+    async def invalid(request, exc):
+        return JSONResponse({"error": "invalid_request"}, status_code=422)
+
+    @app.exception_handler(CatalogueError)
+    async def invalid_selection(request, exc):
+        return JSONResponse({"error": str(exc)}, status_code=422)
+
+    @app.exception_handler(Incomplete)
+    async def incomplete(request, exc):
+        return JSONResponse({"error": "coverage_incomplete", "reason": exc.reason, "affected_state_ids": exc.states,
+                             "dataset_version": request.app.state.dataset.version, "representation_revision": REVISION,
+                             "coverage_complete": False}, status_code=409)
+
+    @app.exception_handler(CircleUnavailable)
+    async def budget_exceeded(request, exc):
+        return JSONResponse({"error": exc.code, "dataset_version": request.app.state.dataset.version,
+                             "representation_revision": REVISION}, status_code=503, headers={"Retry-After": "5"})
+
+    @app.exception_handler(Exception)
+    async def service_error(request, exc):
+        # Starlette re-raises unexpected exceptions for the ASGI server's traceback.
+        return JSONResponse({"error": "service_unavailable"}, status_code=503,
+                            headers={"Cache-Control": "no-store", "Retry-After": "5"})
+
+    protected = [Depends(bearer)]
+    errors = {409: {"model": CoverageError}, 412: {"description": "Stale precondition"},
+              503: {"description": "Calculation or service unavailable"}}
+
+    @app.get("/v1/datasets/current/summary", dependencies=protected)
+    def summary(data=Depends(dataset)) -> PilotSummary:
+        return data.summary
+
+    @app.post("/v1/lookup", dependencies=protected, responses=errors)
+    def lookup(point: PointInput, data=Depends(dataset)) -> PointResult:
+        return data.point(point.longitude, point.latitude)
+
+    @app.post("/v1/lookup/circle", dependencies=protected,
+              responses={**errors, 428: {"description": "Continuation requires If-Match"}})
+    def circle(body: PlaceCircle, request: Request, data=Depends(dataset),
+               if_circle_revision: Annotated[str | None, Header()] = None) -> ReachResult:
+        if len(request.headers.getlist("If-Circle-Revision")) > 1:
+            raise HTTPException(422, "Repeated circle revision header.")
+        if if_circle_revision is not None and if_circle_revision != str(REVISION):
+            raise HTTPException(412, "Circle calculation revision differs.")
+        if body.offset and "If-Match" not in request.headers:
+            raise HTTPException(428, "Continuation requires a quoted US dataset version.")
+        return data.circle(body)
+
+    return app
+
+
+def main():
+    import uvicorn
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("--version", required=True, help="Expected US manifest SHA-256")
+    parser.add_argument("--port", type=int, default=8011)
+    args = parser.parse_args()
+    try:
+        tokens = json.loads(os.environ.get("US_MAPS_API_TOKENS", "{}"))
+        app = create_app(Settings(dataset=args.directory, manifest_sha256=args.version, tokens=tokens))
+    except ValueError as exc:
+        parser.exit(2, f"Invalid US Maps configuration: {exc}\n")
+    uvicorn.run(app, host="127.0.0.1", port=args.port, access_log=False, proxy_headers=False)
+
+
+if __name__ == "__main__":
+    main()
