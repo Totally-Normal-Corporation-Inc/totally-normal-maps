@@ -1,0 +1,9 @@
+{
+  "schema_version": 1,
+  "repository": "Totally-Normal-Corporation-Inc/totally-normal-maps",
+  "tag": "dataset-us-0f1065c9bb286e06973e-r1",
+  "asset": "us-national-tiger.zip",
+  "archive_bytes": 242382655,
+  "archive_sha256": "0bfed677cbf4bc899f699af8cec4d9b8b9c64436db73ac1bd25d12ba2ff857eb",
+  "manifest_sha256": "700096714fea1695e4c2ddb0c5582b4fcedb2f59f3ba4a5dd2318f8e7931768c"
+}
