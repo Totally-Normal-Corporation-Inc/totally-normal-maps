@@ -139,6 +139,8 @@ sources (213 boundaries); those municipalities have explicit coverage gaps and
 remain on standby. Approved data elsewhere in western Canada remains included.
 See [one-command publication](docs/RELEASING.md#one-command-data-publication).
 
+For the US national release, use `./package.sh --country us`. The US distribution has its own GitHub attachment and deployment lock. [Build and try US Maps](docs/US_DEPLOYMENT.md#publish-and-try-the-national-package)
+
 ## Documentation
 
 - [API contract, examples and lookup semantics](docs/API.md)

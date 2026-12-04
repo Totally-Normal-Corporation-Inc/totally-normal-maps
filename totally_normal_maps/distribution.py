@@ -57,6 +57,20 @@ def package_dataset(dataset, output, *, manifest_sha256, repository, tag, notice
     """Deterministic, reviewed serving files only; never include a working directory."""
     from .dataset import Dataset
     data = Dataset(dataset, manifest_sha256)
+    usage = (
+        'Totally Normal Maps — reviewed distribution\n\n'
+        'Use the dataset/ directory with maps verify-release and maps api.\n'
+        'Qualification remains review_required. Coverage gaps and unapproved repairs are retained.\n'
+        'Preserve NOTICE.md and the source attribution/licences in dataset/report.json.\n'
+        f'Dataset manifest SHA-256: {data.version}\n')
+    lock = write_distribution(data.root, output, files=data.manifest['files'], asset=data.manifest['label'] + '.zip',
+                              version=data.version, repository=repository, tag=tag, notice=notice, usage=usage)
+    return {'output': str(output), 'asset': lock['asset'], 'archive_bytes': lock['archive_bytes'],
+            'archive_sha256': lock['archive_sha256'], 'manifest_sha256': data.version, 'qualification': 'review_required'}
+
+
+def write_distribution(root, output, *, files, asset, version, repository, tag, notice, usage):
+    """Write only the independently verified manifest inventory and its redistribution documents."""
     notice = Path(notice)
     if notice.is_symlink() or notice.stat().st_size > MAX_NOTICE_BYTES:
         raise CatalogueError('Expected a bounded attribution notice.')
@@ -64,32 +78,26 @@ def package_dataset(dataset, output, *, manifest_sha256, repository, tag, notice
     if not notice_bytes.decode('utf-8').strip():
         raise CatalogueError('The distribution must preserve attribution.')
     lock = {'schema_version': 1, 'repository': repository, 'tag': tag,
-            'asset': data.manifest['label'] + '.zip', 'archive_bytes': 1,
-            'archive_sha256': '0' * 64, 'manifest_sha256': data.version}
+            'asset': asset, 'archive_bytes': 1,
+            'archive_sha256': '0' * 64, 'manifest_sha256': version}
     validate_lock(lock)
     with new_directory(output) as staging:
         archive = staging / lock['asset']
         with ZipFile(archive, 'x') as package:
-            for name in ['manifest.json', *sorted(data.manifest['files'])]:
-                source = data.root / name
-                expected = data.version if name == 'manifest.json' else data.manifest['files'][name]['sha256']
+            for name in ['manifest.json', *sorted(files)]:
+                source = root / name
+                expected = version if name == 'manifest.json' else files[name]['sha256']
                 content = source.read_bytes()
                 if source.is_symlink() or hashlib.sha256(content).hexdigest() != expected:
                     raise CatalogueError('Serving release changed while packaging.')
                 _zip_file(package, 'dataset/' + name, content)
             _zip_file(package, 'NOTICE.md', notice_bytes)
-            _zip_file(package, 'README.txt', (
-                'Totally Normal Maps — reviewed distribution\n\n'
-                'Use the dataset/ directory with maps verify-release and maps api.\n'
-                'Qualification remains review_required. Coverage gaps and unapproved repairs are retained.\n'
-                'Preserve NOTICE.md and the source attribution/licences in dataset/report.json.\n'
-                f'Dataset manifest SHA-256: {data.version}\n').encode())
+            _zip_file(package, 'README.txt', usage.encode())
         lock.update(archive_bytes=archive.stat().st_size, archive_sha256=sha256(archive))
         validate_lock(lock)
         write_json(staging / 'dataset.lock.json', lock)
         (staging / (lock['asset'] + '.sha256')).write_text(lock['archive_sha256'] + '  ' + lock['asset'] + '\n')
-    return {'output': str(output), 'asset': lock['asset'], 'archive_bytes': lock['archive_bytes'],
-            'archive_sha256': lock['archive_sha256'], 'manifest_sha256': data.version, 'qualification': 'review_required'}
+    return lock
 
 
 class _HTTPSRedirects(HTTPRedirectHandler):
@@ -123,7 +131,7 @@ def _checked_archive(path, lock):
         raise CatalogueError('Dataset archive differs from the committed checksum or size.')
 
 
-def _extract_archive(archive, lock, staging):
+def _extract_archive(archive, lock, staging, manifest_validator):
     """Reject arbitrary members, links, traversal, duplicates and expansion bombs."""
     with ZipFile(archive) as package:
         entries = package.infolist()
@@ -141,7 +149,7 @@ def _extract_archive(archive, lock, staging):
         content = package.read('dataset/manifest.json')
         if hashlib.sha256(content).hexdigest() != lock['manifest_sha256']:
             raise CatalogueError('Dataset manifest differs from the committed digest.')
-        manifest = validate_manifest(json.loads(content))
+        manifest = manifest_validator(json.loads(content))
         expected = {'dataset/manifest.json', *('dataset/' + name for name in manifest['files']), *DOCUMENTS}
         if set(names) != expected:
             raise CatalogueError('Archive must contain exactly the serving release and attribution documents.')
@@ -169,10 +177,10 @@ def _extract_archive(archive, lock, staging):
             if not content.decode('utf-8').strip():
                 raise CatalogueError('Missing distribution attribution or usage document.')
             (staging / name).write_bytes(content)
-    checked_release(staging / 'dataset', lock['manifest_sha256'])
 
 
-def unpack_dataset(lock, output, *, archive=None, opener=None):
+def unpack_dataset(lock, output, *, archive=None, opener=None, manifest_validator=validate_manifest,
+                   release_verifier=checked_release):
     validate_lock(lock)
     with new_directory(output) as staging, tempfile.TemporaryDirectory(prefix='maps-download-') as scratch:
         if archive is None:
@@ -180,7 +188,8 @@ def unpack_dataset(lock, output, *, archive=None, opener=None):
             download_archive(lock, archive, opener=opener)
         _checked_archive(archive, lock)
         try:
-            _extract_archive(archive, lock, staging)
+            _extract_archive(archive, lock, staging, manifest_validator)
+            release_verifier(staging / 'dataset', lock['manifest_sha256'])
         except (BadZipFile, UnicodeError, json.JSONDecodeError, RuntimeError, EOFError) as error:
             raise CatalogueError('Malformed dataset archive.') from error
     return {'output': str(output), 'manifest_sha256': lock['manifest_sha256']}

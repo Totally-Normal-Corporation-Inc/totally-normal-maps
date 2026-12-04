@@ -10,7 +10,7 @@ from unittest.mock import patch
 import shapely
 
 from tests.test_us_pilot import fixture
-from us_maps import display, national, pilot
+from us_maps import display, distribution, national, pilot
 from us_maps.lookup import DiskLayerIndex, Incomplete, PlaceCircle, USLookup
 from totally_normal_maps.catalogue import read_json
 from totally_normal_maps.circle import Budget, CirclePredicate
@@ -26,6 +26,25 @@ class NationalTests(unittest.TestCase):
         self.release = self.root / "release"
         self.version = national.build(self.root, self.release)
         self.path = self.release / "catalogue.sqlite3"
+
+    def test_distribution_roundtrip(self):
+        options = dict(manifest_sha256=self.version, repository='example/maps', tag='dataset-us-fixture',
+                       notice=distribution.NOTICE)
+        package = self.root / 'package'
+        lock = distribution.package_dataset(self.release, package, **options)
+        self.assertEqual(lock, distribution.package_dataset(self.release, self.root / 'repeat', **options))
+        pin = {'format': pilot.NATIONAL_FORMAT, 'manifest_sha256': self.version}
+        out = self.root / 'unpacked'
+        with patch.object(distribution, 'read_pin', return_value=pin):
+            with self.assertRaisesRegex(ValueError, 'pin'):
+                distribution.unpack_current({**lock, 'manifest_sha256': '0' * 64}, out)
+            distribution.unpack_current(lock, out, archive=package / lock['asset'])
+        self.assertEqual(pilot.verify(out / 'dataset', self.version), self.version)
+        self.assertEqual((out / 'NOTICE.md').read_bytes(), distribution.NOTICE.read_bytes())
+        manifest = read_json(self.release / 'manifest.json')
+        manifest['files']['source.zip'] = manifest['files']['inventory.json']
+        with self.assertRaisesRegex(ValueError, 'inventory'):
+            distribution.validate_manifest(manifest)
 
     def test_disk_index_matches_cross_state_and_rural_assignments(self):
         lookup = USLookup(self.release, self.version)
