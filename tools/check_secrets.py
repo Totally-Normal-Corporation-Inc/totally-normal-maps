@@ -27,7 +27,7 @@ MANIFESTS = {f'totally_normal_maps/{name}' for name in (
     'jurisdiction-yt-2026-09.json',
     'jurisdiction-nt-2026-09.json',
     'jurisdiction-nu-2026-09.json', 'population-2021.json')}
-MANIFESTS.add('us_maps/tiger2026.json')
+MANIFESTS.update({'us_maps/tiger2026.json', 'us_maps/tiger2026-national.json'})
 POPULATION_CHECKSUM_LINE = re.compile(r'\s*"(?:base_dataset_version|target_sha256|record_id)": "[0-9a-f]{64}",?\s*')
 CHECKSUM_LINE = re.compile(r'\s*"(?:sha256|inventory_sha256|shape_sha256|identity_sha256|base_source_sha256|base_identity_sha256|member_identity_sha256|parent_catalogue_sha256|parent_report_sha256)": "[0-9a-f]{64}",?\s*')
 REPAIR_CHECKSUM_LINE = re.compile(r'\s*"(?:source_sha256|candidate_sha256)": "[0-9a-f]{64}",?\s*')

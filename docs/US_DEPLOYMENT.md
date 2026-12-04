@@ -1,18 +1,18 @@
-# US pilot image and staging rehearsal
+# US image and staging rehearsal
 
-The US image contains the application, the reviewed US dataset lock and one verified US release. Each image serves one country and one dataset version. The lock selects the display-enabled 2026 pilot as `current` and its lookup-only predecessor as `previous`. Keep the previous **image ID or registry digest** as the rollback target. A dataset pin alone does not identify the serving code. [US dataset lock](../us_maps/dataset.lock.json) · [Pilot data preparation](US_PILOT_DATASET.md)
+The US image contains the application, the reviewed US dataset lock and one verified US release. Each image serves one country and one dataset version. The lock selects the 50-state and DC candidate as `current` and the display-enabled DC, Maryland and Virginia pilot as `previous`. Keep the previous **image ID or registry digest** as the rollback target. A dataset pin alone does not identify the serving code. [US dataset lock](../us_maps/dataset.lock.json) · [National data preparation](US_NATIONAL_DATASET.md) · [Pilot data preparation](US_PILOT_DATASET.md)
 
 ## Build the two images
 
-Use a reviewed source checkout and the two release directories from the pilot data workflow. Run from the repository root with Docker Buildx. Each named build context is a single prepared release directory. The default selection is current.
+Use a reviewed source checkout and the national and pilot release directories. Run from the repository root with Docker Buildx. Each named build context is a single prepared release directory. The default selection is current.
 
 ```sh
 docker buildx build --load --file us_maps/Dockerfile \
-  --build-context us_release=.local/us-pilot/release-display \
-  --tag tn-maps-us:m5-current .
+  --build-context us_release=.local/us-national/candidate \
+  --tag tn-maps-us:m6-current .
 docker buildx build --load --file us_maps/Dockerfile \
-  --build-context us_release=.local/us-pilot/release --build-arg US_SELECTION=previous \
-  --tag tn-maps-us:m5-previous .
+  --build-context us_release=.local/us-pilot/release-display --build-arg US_SELECTION=previous \
+  --tag tn-maps-us:m6-previous .
 ```
 
 The base image is pinned by digest and the Python dependencies by version. Initial dependency installation may need network access. Release assembly runs with networking disabled. It verifies the reviewed manifest digest, copies the format's allowlisted files into a fresh directory, and verifies the staged copy before committing the image layer. It records the selected US pin inside the image. The ordinary build context has a US-specific file allowlist. The separate named context supplies the dataset. [US Dockerfile](../us_maps/Dockerfile) · [Assembler](../us_maps/deployment.py)
@@ -32,7 +32,7 @@ For a loopback smoke test, export an ephemeral token map in the shell and pass o
 ```sh
 export US_MAPS_API_TOKENS="$(python -c 'import json,secrets; print(json.dumps({s: secrets.token_urlsafe(32) for s in ("first","second")}))')"
 docker run --rm --read-only --cap-drop=ALL --security-opt=no-new-privileges \
-  -p 127.0.0.1:8011:8000 -e US_MAPS_API_TOKENS tn-maps-us:m5-current
+  -p 127.0.0.1:8011:8000 -e US_MAPS_API_TOKENS tn-maps-us:m6-current
 ```
 
 Applications pin the **US** version in `If-Match` and hold their US keys server-side. US circle queries can also pin `If-Circle-Revision: 1`. Canadian configuration uses its own image, lock, endpoint and consumer keys.
@@ -41,14 +41,18 @@ Applications pin the **US** version in `If-Match` and hold their US keys server-
 
 ```sh
 .venv/bin/python -m tools.check_us_staging \
-  --previous-image tn-maps-us:m5-previous --current-image tn-maps-us:m5-current \
+  --previous-image tn-maps-us:m6-previous --current-image tn-maps-us:m6-current \
   --canada-dataset .local/remaining-boundaries-distribution-check/dataset
 ```
+
+For the original milestone 5 rollback image retained on this workstation, pass
+`--previous-image tn-maps-us:m5-current` in place of the rebuilt previous tag.
+The checker resolves both tags to immutable local image IDs before starting.
 
 The Canadian dataset argument is optional and accepts a local copy matching Canada's repository lock. When supplied, the checker loads that release in a separate in-process Canadian API and verifies its version before and after the US switch. The checker issues temporary keys and records only image IDs, release pins and outcomes.
 
 1. Resolve both Docker references to immutable local IDs. Start the previous image on a disposable loopback port and wait for container health and the expected US readiness version. Route a single staging endpoint to it.
-2. Exercise both US consumers against the same endpoint. Check Alexandria point assignment, all four 100-item pages of the Hughesville 80 km circle, and the capability appropriate to the active release. Reject anonymous requests and the Canadian test key. With a Canadian release supplied, also prove that the Canadian key works there and a US key is rejected there.
+2. Exercise both US consumers against the same endpoint. Check Alexandria point assignment and the Hartford result for the selected footprint, all four 100-item pages of the Hughesville 80 km circle, and the capability appropriate to the active release. Reject anonymous requests and the Canadian test key. With a Canadian release supplied, also prove that the Canadian key works there and a US key is rejected there.
 3. Start a disposable candidate with a deliberately mismatched manifest. Check that it exits on the version mismatch while the previous release still answers. Keep routing to the previous instance.
 4. Start the verified candidate read-only. Check its image health, version, both consumers and five-feature gzip display checksum **before switching traffic**. Switch the same endpoint, repeat the authenticated probes and check that the old dataset pin returns 412.
 5. Check the retained previous instance, route the same endpoint back to it and exercise both consumers again. Requests pinned to the newer version must receive 412. The harness then removes only its own disposable containers and listener.
@@ -56,6 +60,10 @@ The Canadian dataset argument is optional and accepts a local copy matching Cana
 For a hosted environment, the private deployment operator supplies the US registry, hostname, gateway/TLS, secret injection and traffic-switch mechanism. Promote the verified image by registry digest. Keep the previous image and its matching lock available until rollback checks pass. The local tags above identify build outputs on the current machine. The repository's US CI job builds and imports the runtime without Census data. The two-image rehearsal checks the actual release bytes and routing separately.
 
 ## Local staging evidence
+
+For the national candidate and its retained display-enabled pilot, see the [national acceptance record](US_NATIONAL_DATASET.md#local-acceptance-and-packaging).
+
+### Milestone 5 pilot rehearsal
 
 On December 4, 2026 the loopback rehearsal exercised two separately built Docker images at the same endpoint. Both used the milestone 5 service code. Their embedded datasets differed, so rolling back restored the lookup-only capabilities. The following are local Docker image IDs from that run.
 

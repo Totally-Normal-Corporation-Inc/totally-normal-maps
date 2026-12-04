@@ -23,7 +23,7 @@ def read_pin(selection):
         raise ValueError("Invalid US dataset lock or selection")
     record = lock[selection]
     if (not isinstance(record, dict) or set(record) != {"format", "manifest_sha256"}
-            or record["format"] not in {pilot.RELEASE_FORMAT, pilot.DISPLAY_FORMAT}
+            or record["format"] not in {pilot.RELEASE_FORMAT, pilot.DISPLAY_FORMAT, pilot.NATIONAL_FORMAT}
             or not isinstance(record["manifest_sha256"], str)
             or not re.fullmatch("[0-9a-f]{64}", record["manifest_sha256"])):
         raise ValueError("Invalid US release pin")

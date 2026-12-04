@@ -1,5 +1,7 @@
 # US pilot geography contract
 
+The national release extends point and place-circle coverage to the 50 states and DC under the same request and pagination contracts. Its summary publishes jurisdiction counts, and its outside-footprint reason is `outside_pilot_coverage`. The examples below describe the three-jurisdiction pilot. [National coverage and acceptance](US_NATIONAL_DATASET.md)
+
 Revision 1 covers the District of Columbia, Maryland and Virginia. The local read-only API serves the verified dataset through the summary, point lookup and circle routes below. The display-enabled release also serves the five-place group described below. [Roadmap](US_MAPS_ROADMAP.md) · [Build and inventory](US_PILOT_DATASET.md)
 
 ## What a consumer can select

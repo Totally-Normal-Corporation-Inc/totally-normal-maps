@@ -1,4 +1,4 @@
-"""Local HTTP entry point for the independently pinned US pilot."""
+"""Local HTTP entry point for the independently pinned US releases."""
 import argparse
 from contextlib import asynccontextmanager
 import json
@@ -36,6 +36,7 @@ class PilotSummary(BaseModel):
     attribution: str
     layer: Literal["census"]
     coverage_by_level: dict[str, list[str]]
+    area_counts_by_statefp: dict[str, dict[str, int]] | None = None
     operations: dict[str, int]
     display_group: DisplayGroup | None = None
 
@@ -80,7 +81,7 @@ class CoverageError(BaseModel):
 
 def create_app(settings):
     if not settings.tokens or not settings.manifest_sha256:
-        raise ValueError("US pilot requires its own tokens and a pinned release")
+        raise ValueError("US Maps requires its own tokens and a pinned release")
 
     @asynccontextmanager
     async def lifespan(app):
@@ -90,7 +91,7 @@ def create_app(settings):
         finally:
             del app.state.dataset
 
-    app = FastAPI(title="US Maps pilot", version="1", lifespan=lifespan)
+    app = FastAPI(title="US Maps", version="1", lifespan=lifespan)
     app.add_middleware(AccessMiddleware, settings=settings)
 
     # AccessMiddleware authenticates before routing, including validation errors.
@@ -148,7 +149,7 @@ def create_app(settings):
     @app.get("/readyz")
     def ready(request: Request):
         data = getattr(request.app.state, "dataset", None)
-        if data is None:
+        if data is None or not data.is_ready():
             return JSONResponse({"status": "not_ready"}, status_code=503, headers={"Cache-Control": "no-store"})
         return JSONResponse({"status": "ready", "country": "US", "dataset_version": data.version},
                             headers={"Cache-Control": "no-store"})

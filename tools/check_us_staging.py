@@ -15,6 +15,7 @@ import threading
 import time
 
 from us_maps.deployment import read_pin
+from us_maps.pilot import RELEASE_FORMAT, NATIONAL_FORMAT
 from tools.check_container import docker
 
 
@@ -99,7 +100,7 @@ def verify_ready(port, pin):
             "Wrong US readiness version")
 
 
-def probe(port, pin, consumers, foreign, *, display):
+def probe(port, pin, consumers, foreign, *, release_format):
     verify_ready(port, pin)
     summary_path = "/v1/datasets/current/summary"
     request(port, summary_path, expected=401)
@@ -109,10 +110,21 @@ def probe(port, pin, consumers, foreign, *, display):
             return request(port, path, token=token, pin=pin, **kw)
         summary = json.loads(get(summary_path))
         require(summary["dataset_version"] == pin and summary["country"] == "US", "Wrong US summary")
+        scopes = summary["coverage_by_level"]["state"]
+        require(len(scopes) == (51 if release_format == NATIONAL_FORMAT else 3), "Wrong jurisdiction coverage")
+        display = release_format != RELEASE_FORMAT
         require(("place_display_package" in summary["operations"]) == display, "Wrong image capabilities")
         point = json.loads(get("/v1/lookup", body={"longitude": -77.05, "latitude": 38.8}))
         require(point["matches"]["place"] == ["us-place-5101000"] and point["dataset_version"] == pin,
                 "Wrong Alexandria assignment")
+        hartford = {"longitude": -72.675, "latitude": 41.764}
+        if release_format == NATIONAL_FORMAT:
+            found = json.loads(get("/v1/lookup", body=hartford))
+            require(found["matches"]["county"] == ["us-county-09110"] and found["matches"]["place"] == ["us-place-0937000"],
+                    "National image lacks the Hartford planning-region assignment")
+        else:
+            gap = json.loads(get("/v1/lookup", body=hartford, expected=409))
+            require(gap["error"] == "coverage_incomplete" and not gap["coverage_complete"], "Pilot footprint differs")
         ids = []
         for offset in range(0, 400, 100):
             body = {"longitude": -76.76, "latitude": 38.55, "radius_m": 80000, "offset": offset, "limit": 100}
@@ -144,7 +156,8 @@ def check_canada(client, pin, token, us_token):
 
 
 def rehearse(previous_image, current_image, canada_dataset=None):
-    pins = {s: read_pin(s)["manifest_sha256"] for s in ("previous", "current")}
+    records = {s: read_pin(s) for s in ("previous", "current")}
+    pins = {s: record["manifest_sha256"] for s, record in records.items()}
     images = {s: docker("image", "inspect", "--format", "{{.Id}}", image)
               for s, image in (("previous", previous_image), ("current", current_image))}
     require(images["current"] != images["previous"], "Distinct candidate and rollback images required")
@@ -169,7 +182,7 @@ def rehearse(previous_image, current_image, canada_dataset=None):
         stack.callback(thread.join, 5)
         stack.callback(server.shutdown)
         endpoint = server.server_port
-        probe(endpoint, pins["previous"], consumers, foreign, display=False)
+        probe(endpoint, pins["previous"], consumers, foreign, release_format=records["previous"]["format"])
 
         # Mount the previous manifest into an expendable candidate. Both original
         # images and the old serving container retain their immutable files.
@@ -185,16 +198,16 @@ def rehearse(previous_image, current_image, canada_dataset=None):
                 require(docker("inspect", "--format", "{{.State.ExitCode}}", bad) != "0" and
                         "Dataset version differs from pin" in docker("logs", bad, stderr=subprocess.STDOUT),
                         "Candidate did not fail closed on the injected pin mismatch")
-        probe(endpoint, pins["previous"], consumers, foreign, display=False)
+        probe(endpoint, pins["previous"], consumers, foreign, release_format=records["previous"]["format"])
         new = stack.enter_context(container(images["current"], env))
         current = ready_container(new, pins["current"])
-        probe(current, pins["current"], consumers, foreign, display=True)
+        probe(current, pins["current"], consumers, foreign, release_format=records["current"]["format"])
         server.upstream_port = current
-        probe(endpoint, pins["current"], consumers, foreign, display=True)
+        probe(endpoint, pins["current"], consumers, foreign, release_format=records["current"]["format"])
         request(endpoint, "/v1/datasets/current/summary", token=consumers["first"], pin=pins["previous"], expected=412)
         verify_ready(previous, pins["previous"])
         server.upstream_port = previous
-        probe(endpoint, pins["previous"], consumers, foreign, display=False)
+        probe(endpoint, pins["previous"], consumers, foreign, release_format=records["previous"]["format"])
         request(endpoint, "/v1/datasets/current/summary", token=consumers["second"], pin=pins["current"], expected=412)
         check_canada(client, canada_pin, foreign, consumers["first"])
     return {"scope": "loopback-container-staging", "images": images, "dataset_versions": pins,

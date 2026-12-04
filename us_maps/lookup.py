@@ -1,4 +1,4 @@
-"""Read-only lookup indexes for the verified US pilot dataset."""
+"""Read-only lookup indexes for verified US releases."""
 from collections import defaultdict
 from threading import BoundedSemaphore
 from typing import Literal
@@ -8,8 +8,9 @@ import shapely
 from totally_normal_maps.catalogue import geometry_issue, read_json
 from totally_normal_maps.circle import (Budget, CircleInput, CirclePredicate, CircleQuery, CircleUnavailable,
                                        circle_page, polygon_parts)
+from totally_normal_maps.display_packages import file_signature
 from .display import GROUP_ID
-from .pilot import LAYERS, load_release, open_readonly
+from .pilot import LAYERS, NATIONAL_FORMAT, load_release, open_readonly
 
 
 REVISION = 1
@@ -51,35 +52,85 @@ class LayerIndex:
         return matches
 
 
+class DiskLayerIndex:
+    """Use sealed part envelopes to read full geometry only for candidate areas."""
+
+    def __init__(self, path, layer, signature):
+        self.path, self.layer, self.signature = path, layer, signature
+
+    def check_file(self):
+        if file_signature(self.path) != self.signature:
+            raise RuntimeError("National assignment catalogue changed after verification")
+
+    def candidates(self, bounds):
+        # The verification pin belongs to one immutable file. Check after opening
+        # the connection and after reading, even when the query finds no areas.
+        with open_readonly(self.path) as db:
+            self.check_file()
+            seen = set()
+            for west, south, east, north in bounds:
+                rows = db.execute("""
+                    SELECT a.id, a.assignment_wkb FROM areas a WHERE a.layer=? AND a.id IN (
+                        SELECT p.area_id FROM part_bounds b CROSS JOIN part_area p ON p.part=b.part
+                        WHERE b.west<=? AND b.east>=? AND b.south<=? AND b.north>=?
+                    )
+                """, (self.layer, east, west, north, south))
+                for uid, blob in rows:
+                    if uid not in seen:
+                        seen.add(uid)
+                        yield uid, shapely.from_wkb(blob)
+            self.check_file()
+
+    def at_point(self, point):
+        return sorted(uid for uid, shape in self.candidates([point.bounds]) if shape.covers(point))
+
+    def in_circle(self, predicate):
+        hits = set()
+        for uid, shape in self.candidates(predicate.envelopes):
+            predicate.budget.check()
+            for part in polygon_parts(shape):
+                west, south, east, north = part.bounds
+                if (any(west <= e and east >= w and south <= n and north >= s for w, s, e, n in predicate.envelopes)
+                        and predicate.intersects(part)):
+                    hits.add(uid)
+                    break
+        return hits
+
+
 class USLookup:
     def __init__(self, directory, expected_version):
+        path = directory / "catalogue.sqlite3"
+        signature = file_signature(path)
         self.version, self.packages = load_release(directory, expected_version)
-        self.area_levels = {}
         sources = read_json(directory / "sources.json")
         if sources["source_crs"] != "EPSG:4269":
             raise ValueError("Unexpected assignment CRS")
-        # EPSG:1188 is numerically identity for geographic x/y in this pilot.
+        national = read_json(directory / "manifest.json")["format"] == NATIONAL_FORMAT
         parts = defaultdict(list)
-        uncertain_states = set()
-        with open_readonly(directory / "catalogue.sqlite3") as db:
-            for uid, layer, fips, wkb, issue in db.execute(
-                    "SELECT id, layer, statefp, assignment_wkb, unavailable_reason FROM areas ORDER BY id"):
-                self.area_levels[uid] = layer
-                if issue:
-                    if layer != "place":
-                        raise ValueError("Incomplete state or county assignment")
-                    uncertain_states.add("us-state-" + fips)
-                    continue
+        with open_readonly(path) as db:
+            self.area_levels = dict(db.execute("SELECT id, layer FROM areas"))
+            issues = db.execute("SELECT DISTINCT statefp, layer FROM areas WHERE unavailable_reason IS NOT NULL").fetchall()
+            if any(layer != "place" for _, layer in issues):
+                raise ValueError("Incomplete state or county assignment")
+            uncertain_states = {"us-state-" + state for state, _ in issues}
+            query = "SELECT id, layer, assignment_wkb FROM areas WHERE assignment_wkb IS NOT NULL"
+            if national:
+                query += " AND layer='state'"
+            for uid, layer, wkb in db.execute(query + " ORDER BY id"):
                 shape = shapely.from_wkb(wkb)
                 if geometry_issue(shape):
                     raise ValueError(f"Invalid assignment geometry for {uid}")
                 parts[layer].extend((uid, part) for part in polygon_parts(shape))
-        self.indexes = {layer: LayerIndex(parts[layer]) for layer in LAYERS}
+            if national:
+                footprint_parts = [shapely.from_wkb(blob) for blob, in db.execute("SELECT wkb FROM footprint ORDER BY part")]
+            else:
+                footprint_parts = polygon_parts(shapely.union_all([g for _, g in parts["state"]]))
+        self.indexes = {layer: DiskLayerIndex(path, layer, signature) if national and layer != "state" else LayerIndex(parts[layer])
+                        for layer in LAYERS}
+        if national:
+            self.indexes["place"].check_file()
         self.uncertain = LayerIndex([(uid, g) for uid, g in parts["state"] if uid in uncertain_states])
-        # Dissolve internal state lines once. Only the exterior and holes delimit
-        # coverage. A geodesic disk can cross internal borders freely.
-        footprint = shapely.union_all([g for _, g in parts["state"]])
-        self.footprints = shapely.STRtree(polygon_parts(footprint))
+        self.footprints = shapely.STRtree(footprint_parts)
         shapely.prepare(self.footprints.geometries)
         self.slots = BoundedSemaphore(2)
         self.summary = {
@@ -90,9 +141,20 @@ class USLookup:
             "operations": {"point_lookup": 1, "place_circle": REVISION},
         }
 
+        if national:
+            self.summary["area_counts_by_statefp"] = sources["expected_counts"]
         if self.packages:
             self.summary["operations"]["place_display_package"] = 1
             self.summary["display_group"] = {"id": GROUP_ID, "place_ids": sorted(self.packages.responses)}
+
+    def is_ready(self):
+        places = self.indexes["place"]
+        if isinstance(places, DiskLayerIndex):
+            try:
+                places.check_file()
+            except (OSError, RuntimeError):
+                return False
+        return True
 
     def point(self, longitude, latitude):
         point = shapely.Point(longitude, latitude)

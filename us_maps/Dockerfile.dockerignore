@@ -13,3 +13,5 @@
 !us_maps/pilot.py
 !us_maps/tiger2026.json
 !us_maps/dataset.lock.json
+!us_maps/national.py
+!us_maps/tiger2026-national.json

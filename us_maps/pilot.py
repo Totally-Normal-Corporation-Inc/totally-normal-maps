@@ -20,6 +20,8 @@ FILES = ("catalogue.sqlite3", "inventory.json", "sources.json")
 LAYERS = {"state": 2, "county": 5, "place": 7}
 RELEASE_FORMAT = "us-pilot-release.v1"
 DISPLAY_FORMAT = "us-pilot-release.v2"
+NATIONAL_FORMAT = "us-national-release.v1"
+NATIONAL_LOCK = SOURCE_LOCK.with_name("tiger2026-national.json")
 
 
 @dataclass
@@ -32,26 +34,36 @@ class Area:
     issue: str | None = None
 
 
-def kind_for(layer, fields):
+def kind_for(layer, fields, *, national=False):
     state = fields["STATEFP"]
     if layer == "state" and fields["MTFCC"] == "G4000":
         return "federal_district" if state == "11" else "state"
     if layer == "county" and fields["MTFCC"] == "G4020":
+        if national:
+            if fields["CLASSFP"] == "C7":
+                return "independent_city"
+            if fields["CLASSFP"] not in {"H1", "H4", "H5", "H6"}:
+                raise ValueError(f"Unexpected county class {fields['CLASSFP']}")
+            return "county" if fields["LSAD"] == "06" else "county_equivalent"
         return {"C7": "independent_city", "H1": "county", "H6": "county_equivalent"}[fields["CLASSFP"]]
     if layer == "place":
         return {"G4110": "incorporated_place", "G4210": "census_designated_place"}[fields["MTFCC"]]
     raise ValueError(f"Unexpected TIGER layer or feature class: {layer}")
 
 
-def read_areas(inputs, lock):
+def read_areas(inputs, lock, *, national=False):
     areas = {}
     counts = defaultdict(Counter)
+    states = sorted(lock["expected_counts"])
+    if not states or any(not re.fullmatch(r"[0-9]{2}", s) for s in states):
+        raise ValueError("Invalid jurisdiction scope")
+    state_filter = "STATEFP IN (" + ",".join(f"'{s}'" for s in states) + ")"
     for source in lock["files"]:
         path = inputs / source["filename"]
         if path.stat().st_size != source["bytes"] or sha256(path) != source["sha256"]:
             raise ValueError(f"Source checksum or size differs: {path.name}")
         layer, scope = source["layer"], source["scope"]
-        predicate = "STATEFP IN ('11','24','51')" if scope == "us" else None
+        predicate = state_filter if scope == "us" else None
         metadata, _, shapes, columns = read(f"/vsizip/{path.resolve()}/{path.stem}.shp", where=predicate)
         if metadata["crs"] != lock["source_crs"]:
             raise ValueError(f"Unexpected source CRS in {path.name}")
@@ -71,21 +83,21 @@ def read_areas(inputs, lock):
                 raise ValueError(f"Unreviewed geometry issue for {area_id}: {problem}")
             if issue and issue != (problem or "boundary_disagreement"):
                 raise ValueError(f"Stale review for {area_id}")
-            areas[area_id] = Area(area_id, layer, kind_for(layer, fields), fields, geom, issue)
+            areas[area_id] = Area(area_id, layer, kind_for(layer, fields, national=national), fields, geom, issue)
             counts[state][layer] += 1
     if counts != lock["expected_counts"] or lock["reviewed_geometry_issues"].keys() - areas.keys():
         raise ValueError("Source inventory differs from the reviewed release scope")
     return areas
 
 
-def county_links(areas):
+def county_links(areas, *, national=False):
     """Require positive area; touching a county border alone confers no membership."""
     counties = [area for area in areas.values() if area.layer == "county"]
     if any(a.issue for a in areas.values() if a.layer in ("state", "county")):
         raise ValueError("Pilot requires reviewed complete state and county footprints")
     for state in (a for a in areas.values() if a.layer == "state"):
         parts = [c.geometry for c in counties if c.fields["STATEFP"] == state.fields["STATEFP"]]
-        if not shapely.coverage_is_valid(parts) or not state.geometry.equals(shapely.union_all(parts)):
+        if not shapely.coverage_is_valid(parts) or not state.geometry.equals(shapely.coverage_union_all(parts)):
             raise ValueError(f"Counties do not partition {state.id}")
     tree = shapely.STRtree([c.geometry for c in counties])
     shapely.prepare([c.geometry for c in counties])
@@ -107,13 +119,20 @@ def county_links(areas):
         if not footprint.covers(place.geometry):
             raise ValueError(f"Incomplete county coverage for {place.id}")
         equivalent = place.fields["CLASSFP"] in ("C5", "C7")
-        if equivalent and (len(matches) != 1 or not matches[0].geometry.equals(place.geometry)):
+        if national and place.fields["CLASSFP"] != "C7":
+            # C5 describes county-subdivision independence. A county role
+            # additionally needs coincident territory and a consolidated government.
+            equivalent = (place.fields["MTFCC"] == "G4110" and len(matches) == 1
+                          and matches[0].fields["CLASSFP"] == "H6"
+                          and matches[0].geometry.equals(place.geometry))
+        if equivalent and (len(matches) != 1 or not matches[0].geometry.equals(place.geometry)
+                           or (national and place.fields["CLASSFP"] == "C7" and matches[0].fields["CLASSFP"] != "C7")):
             raise ValueError(f"Unverified equivalent roles for {place.id}")
         links.extend((place.id, c.id, int(equivalent)) for c in matches)
     return sorted(links)
 
 
-SCHEMA = """
+AREA_SCHEMA = """
 CREATE TABLE areas (
     id TEXT PRIMARY KEY, layer TEXT NOT NULL, kind TEXT NOT NULL,
     geoid TEXT NOT NULL, geoidfq TEXT NOT NULL, statefp TEXT NOT NULL,
@@ -122,7 +141,8 @@ CREATE TABLE areas (
     browse_parent_id TEXT REFERENCES areas(id),
     assignment_wkb BLOB, unavailable_reason TEXT,
     CHECK ((assignment_wkb IS NULL) = (unavailable_reason IS NOT NULL))
-) WITHOUT ROWID;
+)"""
+LINK_SCHEMA = """
 CREATE TABLE place_counties (
     place_id TEXT REFERENCES areas(id) NOT NULL, county_id TEXT REFERENCES areas(id) NOT NULL,
     equivalent_roles INTEGER NOT NULL CHECK(equivalent_roles IN (0,1)),
@@ -135,16 +155,20 @@ CREATE INDEX county_places ON place_counties(county_id, place_id);
 def write_catalogue(path, areas, links):
     with closing(sqlite3.connect(path)) as db, db:
         db.execute("PRAGMA foreign_keys=ON")
-        db.executescript(SCHEMA)
-        for area in sorted(areas.values(), key=lambda a: (a.layer != "state", a.id)):
-            f = area.fields
-            parent = None if area.layer == "state" else "us-state-" + f["STATEFP"]
-            wkb = None if area.issue else shapely.to_wkb(area.geometry, byte_order=1)
-            db.execute("INSERT INTO areas VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
-                area.id, area.layer, area.kind, f["GEOID"], f["GEOIDFQ"], f["STATEFP"],
-                f["NAME"], f.get("NAMELSAD", f["NAME"]), f["LSAD"], f.get("CLASSFP"),
-                f["MTFCC"], f["FUNCSTAT"], f.get("CBSAFP"), parent, wkb, area.issue))
-        db.executemany("INSERT INTO place_counties VALUES (?,?,?)", links)
+        db.executescript(AREA_SCHEMA + " WITHOUT ROWID;" + LINK_SCHEMA)
+        insert_areas(db, areas, links)
+
+
+def insert_areas(db, areas, links):
+    for area in sorted(areas.values(), key=lambda a: (a.layer != "state", a.id)):
+        f = area.fields
+        parent = None if area.layer == "state" else "us-state-" + f["STATEFP"]
+        wkb = None if area.issue else shapely.to_wkb(area.geometry, byte_order=1)
+        db.execute("INSERT INTO areas VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)", (
+            area.id, area.layer, area.kind, f["GEOID"], f["GEOIDFQ"], f["STATEFP"],
+            f["NAME"], f.get("NAMELSAD", f["NAME"]), f["LSAD"], f.get("CLASSFP"),
+            f["MTFCC"], f["FUNCSTAT"], f.get("CBSAFP"), parent, wkb, area.issue))
+    db.executemany("INSERT INTO place_counties VALUES (?,?,?)", links)
 
 
 def inventory(db, lock):
@@ -192,7 +216,7 @@ def open_readonly(path):
 def release_files(release_format):
     if release_format == RELEASE_FORMAT:
         return FILES
-    if release_format == DISPLAY_FORMAT:
+    if release_format in (DISPLAY_FORMAT, NATIONAL_FORMAT):
         return (*FILES, *display.LIMITS)
     raise ValueError("Unknown release format or file inventory")
 
@@ -211,22 +235,34 @@ def load_release(directory, expected_version=None):
         raise ValueError("Unknown release format or file inventory")
     if {p.name for p in directory.iterdir()} != {*names, "manifest.json"}:
         raise ValueError("Unexpected release file inventory")
+    if contents["format"] == NATIONAL_FORMAT:
+        from totally_normal_maps.releases import MAX_FILE_BYTES, MAX_RELEASE_BYTES
+        sizes = [(directory / name).stat().st_size for name in names]
+        if max(sizes) > MAX_FILE_BYTES or sum(sizes) + manifest.stat().st_size > MAX_RELEASE_BYTES:
+            raise ValueError("National release exceeds the release budget")
     for name in names:
         if name in display.LIMITS and (directory / name).stat().st_size > display.LIMITS[name]:
             raise ValueError(f"Oversized display file: {name}")
         path = directory / name
         if contents["files"][name] != {"bytes": path.stat().st_size, "sha256": sha256(path)}:
             raise ValueError(f"Release integrity check failed: {name}")
-    lock = read_json(SOURCE_LOCK)
+    national = contents["format"] == NATIONAL_FORMAT
+    lock = read_json(NATIONAL_LOCK if national else SOURCE_LOCK)
     if read_json(directory / "sources.json") != lock:
         raise ValueError("Release source inventory differs from reviewed inputs")
     with open_readonly(directory / "catalogue.sqlite3") as db:
         if db.execute("PRAGMA integrity_check").fetchall() != [("ok",)] or db.execute("PRAGMA foreign_key_check").fetchone():
             raise ValueError("Catalogue failed integrity checks")
-        if read_json(directory / "inventory.json") != inventory(db, lock):
+        expected_inventory = inventory(db, lock)
+        if national:
+            from .national import check_index
+            check_index(db)
+            expected_inventory["format"] = "us-national-inventory.v1"
+            expected_inventory["assignment_crs"] = "EPSG:4326"
+        if read_json(directory / "inventory.json") != expected_inventory:
             raise ValueError("Inventory differs from catalogue")
         packages = (display.DisplayIndex(directory, db, lock, contents["files"], version)
-                    if contents["format"] == DISPLAY_FORMAT else None)
+                    if contents["format"] != RELEASE_FORMAT else None)
     return version, packages
 
 
@@ -235,6 +271,9 @@ def verify(directory, expected_version=None):
     if packages:
         directory = Path(directory)
         with open_readonly(directory / "catalogue.sqlite3") as db:
+            if read_json(directory / "manifest.json")["format"] == NATIONAL_FORMAT:
+                from .national import verify_preparation
+                verify_preparation(db)
             for name, expected in display.prepared_files(db, read_json(directory / "sources.json")).items():
                 if (directory / name).read_bytes() != expected:
                     raise ValueError(f"Display file differs from source preparation: {name}")

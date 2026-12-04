@@ -67,7 +67,13 @@ permissions from serving tasks. Read-only serving tasks cannot publish releases.
 S3 downloads require a trusted manifest hash, safe filenames, file/total byte budgets
 and per-file hashes. They stage complete data before an atomic local publish. There
 are no HTTP-triggered S3 fetches. SQLite uses read-only/query-only access and untrusted
-schema execution is disabled; assignment queries operate on in-memory indexes.
+schema execution is disabled. Canadian assignment queries operate on in-memory
+indexes. The national US release keeps a sealed SQLite spatial index and reads
+candidate full polygons through immutable, query-only connections. The release
+verifier checks the index envelopes against those polygons before pinning.
+Each national worker checks the catalogue's file identity when opening a query
+and again before returning results. Replacing the catalogue requires a worker
+reload against the new pin.
 
 Population preparation is an offline operator action: pinned source files and a
 complete territory-bound crosswalk produce a new immutable release atomically.

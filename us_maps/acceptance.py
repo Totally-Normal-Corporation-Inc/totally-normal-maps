@@ -14,7 +14,8 @@ import shapely
 from totally_normal_maps.circle import circle_envelopes
 from totally_normal_maps.api import Settings
 from .api import create_app
-from .pilot import open_readonly, verify
+from totally_normal_maps.catalogue import read_json
+from .pilot import NATIONAL_FORMAT, open_readonly, verify
 
 
 # Public example points, longitude first. Expected place is absent outside a Census place.
@@ -31,8 +32,10 @@ GROUP = ("1150000", "2407125", "2472450", "5101000", "5103000")
 
 def check(directory, *, report=None):
     version = verify(directory)
+    national = read_json(directory / "manifest.json")["format"] == NATIONAL_FORMAT
     with open_readonly(directory / "catalogue.sqlite3") as db:
-        rows = db.execute("SELECT layer, geoid, assignment_wkb FROM areas WHERE assignment_wkb IS NOT NULL")
+        rows = db.execute("SELECT layer, geoid, assignment_wkb FROM areas WHERE assignment_wkb IS NOT NULL "
+                          "AND statefp IN ('11','24','51')")
         shapes = [(layer, geoid, shapely.from_wkb(wkb)) for layer, geoid, wkb in rows]
         for x, y, state, county, place in POINTS:
             expected = {("state", state), ("county", county)}
@@ -63,7 +66,7 @@ def check(directory, *, report=None):
     outside = shapely.Point(-77.30, 39.80)
     if footprint.covers(outside) or geod.inv(-77.30, 39.62, outside.x, outside.y)[2] >= 80_000:
         raise ValueError("Expected a point outside the footprint within the Carroll County circle")
-    result = check_http(directory, version, shapes)
+    result = check_http(directory, version, shapes, national=national)
     if report is not None:
         report(result)
     return version
@@ -102,7 +105,7 @@ def reference_reach(shapes, longitude, latitude, radius):
     return sorted(ids)
 
 
-def check_http(directory, version, shapes):
+def check_http(directory, version, shapes, *, national=False):
     body = {"longitude": -76.76, "latitude": 38.55, "radius_m": 80000, "limit": 50}
     expected = reference_reach(shapes, body["longitude"], body["latitude"], body["radius_m"])
     token = secrets.token_urlsafe(32)
@@ -134,14 +137,71 @@ def check_http(directory, version, shapes):
             pages += 1
         if actual != expected:
             raise ValueError("Paged results differ from independent place membership")
-        r = client.post("/v1/lookup/circle", json={**body, "longitude": -77.30, "latitude": 39.62})
+        carroll = {**body, "longitude": -77.30, "latitude": 39.62, "limit": 100}
+        r = client.post("/v1/lookup/circle", json=carroll)
+        if national:
+            first = r.raise_for_status().json()
+            ids = []
+            for offset in range(0, first["total"], carroll["limit"]):
+                page = first if offset == 0 else client.post(
+                    "/v1/lookup/circle", json={**carroll, "offset": offset}).raise_for_status().json()
+                if not page["coverage_complete"] or page["total"] != first["total"] or page["offset"] != offset:
+                    raise ValueError("Incomplete Carroll County pagination")
+                ids.extend(item["id"] for item in page["items"])
+            states = {uid.removeprefix("us-place-")[:2] for uid in ids}
+            if ids != sorted(set(ids)) or len(ids) != first["total"] or not {"24", "42"} <= states:
+                raise ValueError("Carroll County circle must include Maryland and Pennsylvania")
+            check_national_http(client, summary)
+            r = client.post("/v1/lookup/circle", json={**body, "longitude": -83.04, "latitude": 42.33})
         if r.status_code != 409 or r.json().get("error") != "coverage_incomplete" or "items" in r.json():
             raise ValueError("Cross-border circle must fail before returning results")
     digest = hashlib.sha256(("\n".join(actual) + "\n").encode()).hexdigest()
     return f"{len(actual)} places across {pages} pages, place-ID SHA-256 {digest}"
 
 
+def check_national_http(client, summary):
+    counts = read_json(Path(__file__).with_name("tiger2026-national.json"))["expected_counts"]
+    if summary.get("area_counts_by_statefp") != counts:
+        raise ValueError("National summary differs from reviewed layer counts")
+    expected = set(counts)
+    if len(expected) != 51 or summary["coverage_by_level"] != {k: sorted(expected) for k in ("state", "county", "place")}:
+        raise ValueError("Incorrect national coverage inventory")
+    descriptors = [client.get(f"/v1/areas/us-place-{geoid}/display-package").raise_for_status().json()
+                   for geoid in ("1150000", "5101000")]
+    first, second = descriptors
+    reference = first["geometry"]
+    if (reference != second["geometry"] or first["viewport_bbox"] == second["viewport_bbox"]
+            or reference["feature_count"] != 5):
+        raise ValueError("DC and Alexandria must share geometry and have distinct focus bounds")
+    body = client.get(reference["path"], headers={"Accept-Encoding": "gzip"}).raise_for_status().content
+    if len(body) != reference["decoded_bytes"] or hashlib.sha256(body).hexdigest() != reference["sha256"]:
+        raise ValueError("National display delivery failed integrity verification")
+    points = (
+        (-72.501, 42.454, "25011", None),           # Leverett town, outside any Census place
+        (-72.675, 41.764, "09110", "0937000"),     # Hartford, Capitol Planning Region
+        (-107.5, 43.1, "56025", None),             # Unincorporated Wyoming
+        (-176.64, 51.88, "02016", "0200065"),      # Adak
+        (173.186, 52.82, "02016", None),           # Attu, same county across the dateline
+        (-157.855, 21.307, "15003", "1571550"),    # Urban Honolulu CDP
+    )
+    for x, y, county, place in points:
+        match = client.post("/v1/lookup", json={"longitude": x, "latitude": y}).raise_for_status().json()["matches"]
+        if match != {"state": ["us-state-" + county[:2]], "county": ["us-county-" + county],
+                     "place": ["us-place-" + place] if place else []}:
+            raise ValueError(f"Incorrect national assignment for reference in {county}")
+    for x, y, radius, codes in ((-176.64, 51.88, 1000, ["us-place-0200065"]),
+                                (173.186, 52.82, 1000, ["us-place-0204670"])):
+        page = client.post("/v1/lookup/circle", json={"longitude": x, "latitude": y, "radius_m": radius})
+        if [r["id"] for r in page.raise_for_status().json()["items"]] != codes:
+            raise ValueError("Incorrect Aleutian island reach")
+    for x, y in ((179.72, 51.95), (-66.11, 18.46), (-170.7, -14.3), (144.75, 13.47),
+                 (145.75, 15.2), (-64.93, 18.34)):
+        r = client.post("/v1/lookup/circle", json={"longitude": x, "latitude": y, "radius_m": 80000})
+        if r.status_code != 409 or r.json()["reason"] != "outside_pilot_coverage" or "items" in r.json():
+            raise ValueError("Expected explicit failure outside the supported US footprint")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    print("Pilot examples passed for", check(parser.parse_args().directory, report=print))
+    print("US release examples passed for", check(parser.parse_args().directory, report=print))
