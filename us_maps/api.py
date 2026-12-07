@@ -1,13 +1,14 @@
 """Local HTTP entry point for the independently pinned US releases."""
 import argparse
 from contextlib import asynccontextmanager
+import hashlib
 import json
 import logging
 import os
 from pathlib import Path
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, Header, HTTPException, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.security import HTTPBearer
@@ -18,6 +19,8 @@ from totally_normal_maps.api import (AccessMiddleware, PointInput, Settings, dis
 from totally_normal_maps.catalogue import CatalogueError
 from totally_normal_maps.circle import CircleUnavailable
 from totally_normal_maps.display_packages import PackageError
+from totally_normal_maps.population import encoded
+from .catalogue import Area, AreaDetail, CataloguePage, Group, GroupKind, Level
 from .display import Descriptor
 from .lookup import Incomplete, PlaceCircle, PlaceQuery, REVISION, USLookup
 
@@ -25,6 +28,12 @@ from .lookup import Incomplete, PlaceCircle, PlaceQuery, REVISION, USLookup
 class DisplayGroup(BaseModel):
     id: str
     place_ids: list[str]
+
+
+class CatalogueSource(BaseModel):
+    source: str
+    url: str
+    boundary_date: str
 
 
 class PilotSummary(BaseModel):
@@ -39,6 +48,9 @@ class PilotSummary(BaseModel):
     area_counts_by_statefp: dict[str, dict[str, int]] | None = None
     operations: dict[str, int]
     display_group: DisplayGroup | None = None
+    catalogue_version: str
+    links: dict[str, str]
+    cbsa_source: CatalogueSource | None = None
 
 
 class LevelIDs(BaseModel):
@@ -161,6 +173,57 @@ def create_app(settings, *, root_path=""):
     errors = {409: {"model": CoverageError}, 412: {"description": "Stale precondition"},
               503: {"description": "Calculation or service unavailable"}}
 
+    def catalogue(request: Request, data=Depends(pinned_dataset),
+                  if_catalogue_version: Annotated[str | None, Header()] = None):
+        if len(request.headers.getlist("If-Catalogue-Version")) > 1:
+            raise PackageError(422, "repeated_precondition")
+        if if_catalogue_version is not None and if_catalogue_version != data.catalogue.version:
+            raise PackageError(412, "catalogue_version_mismatch")
+        return data.catalogue
+
+    def page_parameters(request, allowed, offset):
+        keys = request.query_params
+        if set(keys) - allowed or any(len(keys.getlist(k)) != 1 or not keys[k].strip() for k in keys):
+            raise PackageError(422, "unsupported_parameter")
+        if offset and "If-Match" not in request.headers:
+            raise PackageError(428, "dataset_pin_required")
+
+    def catalogue_response(request, body):
+        return display_descriptor_response(request, body, '"' + hashlib.sha256(body).hexdigest() + '"')
+
+    catalogue_errors = {304: {"description": "Representation unchanged"}, 404: {"description": "Unknown area"},
+                        412: {"description": "Stale dataset or catalogue pin"},
+                        428: {"description": "Continuation requires If-Match"}}
+
+    @app.head("/v1/areas", dependencies=protected, response_model=CataloguePage[Area])
+    @app.get("/v1/areas", dependencies=protected, response_model=CataloguePage[Area], responses=catalogue_errors)
+    def areas(request: Request, level: Level | None = None, kind: str | None = Query(None, min_length=1, max_length=80),
+              q: str | None = Query(None, min_length=1, max_length=120), layer: Literal["census"] = "census",
+              parent_id: str | None = Query(None, min_length=1, max_length=100),
+              within_id: str | None = Query(None, min_length=1, max_length=100),
+              offset: int = Query(0, ge=0, le=100_000), limit: int = Query(100, ge=1, le=500),
+              cat=Depends(catalogue)):
+        page_parameters(request, {"level", "kind", "q", "layer", "parent_id", "within_id", "offset", "limit"}, offset)
+        matches = cat.area_ids(q, level, kind, parent_id, within_id)
+        return catalogue_response(request, cat.page(cat.areas, matches, offset, limit))
+
+    @app.head("/v1/areas/{area_id}", dependencies=protected, response_model=AreaDetail)
+    @app.get("/v1/areas/{area_id}", dependencies=protected, response_model=AreaDetail, responses=catalogue_errors)
+    def area(area_id: str, request: Request, cat=Depends(catalogue)):
+        page_parameters(request, set(), 0)
+        return catalogue_response(request, encoded(dict(dataset_version=cat.dataset_version, catalogue_version=cat.version,
+                                                        area=cat.area(area_id))))
+
+    @app.head("/v1/display-groups/", dependencies=protected, response_model=CataloguePage[Group])
+    @app.get("/v1/display-groups/", dependencies=protected, response_model=CataloguePage[Group],
+             responses=catalogue_errors)
+    def groups(request: Request, kind: GroupKind | None = None, state_id: str | None = Query(None, min_length=1, max_length=100),
+               q: str | None = Query(None, min_length=1, max_length=120),
+               offset: int = Query(0, ge=0, le=100_000), limit: int = Query(10, ge=1, le=25), cat=Depends(catalogue)):
+        page_parameters(request, {"q", "kind", "state_id", "offset", "limit"}, offset)
+        matches = cat.group_ids(q, kind, state_id)
+        return catalogue_response(request, cat.page(cat.groups, matches, offset, limit))
+
     @app.get("/v1/datasets/current/summary", dependencies=protected, response_model_exclude_none=True)
     def summary(data=Depends(dataset)) -> PilotSummary:
         return data.summary
@@ -192,10 +255,7 @@ def create_app(settings, *, root_path=""):
     def descriptor(area_id: str, request: Request, layer: Literal["census"] = "census", data=Depends(pinned_dataset)):
         if set(request.query_params) - {"layer"} or len(request.query_params.getlist("layer")) > 1:
             raise PackageError(422, "unsupported_parameter")
-        level = data.area_levels.get(area_id)
-        if level is None:
-            raise PackageError(404, "unknown_area")
-        if level != "place":
+        if data.catalogue.area(area_id)["level"] != "place":
             raise PackageError(422, "unsupported_root")
         if not data.packages or area_id not in data.packages.responses:
             raise PackageError(409, "package_not_built")

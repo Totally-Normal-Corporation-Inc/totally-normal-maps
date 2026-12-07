@@ -1,15 +1,20 @@
 """National release regression tests with two adjacent synthetic jurisdictions."""
 from contextlib import closing
 from pathlib import Path
+import secrets
 import shutil
 import sqlite3
 from tempfile import TemporaryDirectory
 import unittest
 from unittest.mock import patch
 
+from fastapi.testclient import TestClient
 import shapely
 
 from tests.test_us_pilot import fixture
+from totally_normal_maps.api import Settings
+from us_maps.api import create_app
+from us_maps.catalogue import USCatalogue
 from us_maps import display, distribution, national, pilot
 from us_maps.lookup import DiskLayerIndex, Incomplete, PlaceCircle, USLookup
 from totally_normal_maps.catalogue import read_json
@@ -26,6 +31,84 @@ class NationalTests(unittest.TestCase):
         self.release = self.root / "release"
         self.version = national.build(self.root, self.release)
         self.path = self.release / "catalogue.sqlite3"
+
+    def test_search_and_group_contract(self):
+        token = secrets.token_urlsafe(32)
+        settings = Settings(dataset=self.release, manifest_sha256=self.version, tokens={"reader": token},
+                            allowed_hosts=("testserver",))
+        client = self.enterContext(TestClient(create_app(settings, root_path="/us")))
+        client.headers["Authorization"] = "Bearer " + token
+        summary = client.get("/us/v1/datasets/current/summary").json()
+        areas, groups = (summary["links"][key] for key in ("areas", "display_groups"))
+        params = dict(level="place", q="sÁmE nAmE", limit=2)
+        first = client.get(areas, params=params)
+        page = first.json()
+        self.assertEqual((page["total"], page["next_offset"]), (4, 2))
+        self.assertEqual(client.head(areas, params=params).headers["content-length"], str(len(first.content)))
+        self.assertIn("no-store", first.headers["cache-control"])
+        cached = {"If-None-Match": first.headers["etag"]}
+        self.assertEqual(client.get(areas, params=params, headers=cached).status_code, 304)
+        self.assertEqual(client.get(areas, params=params, headers={**cached, "Authorization": ""}).status_code, 401)
+        self.assertEqual(client.get(areas, params=params, headers={**cached, "If-Match": '"stale"'}).status_code, 412)
+        self.assertEqual(client.get(areas, params={**params, "offset": 2}).status_code, 428)
+        client.headers.update({"If-Match": f'"{self.version}"', "If-Catalogue-Version": page["catalogue_version"]})
+        self.assertEqual(client.get(groups, headers={"If-Catalogue-Version": "stale"}).status_code, 412)
+        second = client.get(areas, params={**params, "offset": 2}).json()
+        all_ids = [r["id"] for r in page["items"] + second["items"]]
+        self.assertEqual(all_ids, sorted(set(all_ids)))
+        self.assertIsNone(second["next_offset"])
+        # A page budget that fits one whole place must still lead to the next record.
+        one = client.get(areas, params={**params, "limit": 1})
+        with patch("us_maps.catalogue.PAGE_BYTES", len(one.content)):
+            short = client.get(areas, params=params).raise_for_status().json()
+            self.assertEqual(short["items"], one.json()["items"])
+            self.assertEqual(short["next_offset"], 1)
+        self.assertEqual(summary["cbsa_source"]["boundary_date"], summary["boundary_date"])
+        answer = client.get(groups, params=dict(kind="metropolitan", q="washington", state_id="us-state-24")).json()
+        self.assertEqual(answer["total"], 1)
+        metro = answer["items"][0]
+        self.assertEqual(metro["id"], "us-cbsa-47900")
+        self.assertEqual(metro["state_ids"], ["us-state-24", "us-state-51"])
+        self.assertEqual(metro["place_ids"], all_ids)
+        self.assertEqual(metro["map"], dict(status="unsupported", reason="package_not_built", anchor_id=None, bbox=None))
+        county = metro["county_ids"][0]
+        scoped = client.get(areas, params=dict(level="place", within_id=county)).json()["items"]
+        self.assertEqual([r["id"] for r in scoped], ["us-place-2400001"])
+        self.assertEqual(client.get(areas, params={"parent_id": county}).json()["total"], 0)
+        self.assertEqual(scoped[0], client.get(areas + "/" + scoped[0]["id"]).json()["area"])
+        self.assertEqual(scoped[0]["cbsa_ids"], [metro["id"]])
+        by_group = client.get(areas, params=dict(level="place", within_id=metro["id"])).json()
+        self.assertEqual([r["id"] for r in by_group["items"]], all_ids)
+        self.assertEqual(client.get(areas, params=dict(level="place", parent_id="us-state-51")).json()["total"], 3)
+        core, = client.get(groups, params={"kind": "curated"}).json()["items"]
+        anchor = core["map"]["anchor_id"]
+        self.assertEqual(core["map"]["status"], "ready")
+        self.assertEqual(len(core["map"]["bbox"]), 4)
+        self.assertIn(anchor, core["place_ids"])
+        self.assertEqual(client.get(areas + "/" + anchor + "/display-package").json()["bundle_id"], core["id"])
+        self.assertEqual(client.get(groups, params={"kind": "micropolitan"}).json()["total"], 0)
+        for url in (areas + "?q=a&q=b", areas + "?limit=501", groups + "?limit=26", groups + "?unknown=1"):
+            self.assertEqual(client.get(url).status_code, 422)
+        self.assertEqual(client.get(areas, params={"within_id": "us-unknown"}).status_code, 404)
+        self.assertEqual(client.get(areas + "/us-place-unknown").status_code, 404)
+
+    def test_multicounty_place_can_belong_to_two_cbsas(self):
+        with closing(sqlite3.connect(self.path)) as db:
+            uid = "us-place-5100001"
+            counties = db.execute("SELECT county_id FROM place_counties WHERE place_id=? ORDER BY county_id", (uid,)).fetchall()
+            self.assertEqual(len(counties), 2)
+            db.execute("UPDATE areas SET cbsafp='45000' WHERE id=?", counties[0])
+            cat = USCatalogue(db, self.version, "2026-01-01", True, None)
+            self.assertEqual(cat.area(uid)["cbsa_ids"], ["us-cbsa-45000", "us-cbsa-47900"])
+            self.assertEqual(cat.groups["us-cbsa-45000"]["kind"], "micropolitan")
+            self.assertIn(uid, cat.groups["us-cbsa-45000"]["place_ids"])
+            db.execute("UPDATE areas SET cbsafp=NULL WHERE id=?", counties[0])
+            self.assertNotIn("us-cbsa-45000", USCatalogue(db, self.version, "2026-01-01", True, None).groups)
+            db.execute("UPDATE areas SET cbsafp='99999' WHERE id=?", counties[0])
+            with self.assertRaisesRegex(ValueError, "Missing Census"):
+                USCatalogue(db, self.version, "2026-01-01", True, None)
+            with self.assertRaisesRegex(ValueError, "vintage"):
+                USCatalogue(db, self.version, "2027-01-01", True, None)
 
     def test_distribution_roundtrip(self):
         options = dict(manifest_sha256=self.version, repository='example/maps', tag='dataset-us-fixture',

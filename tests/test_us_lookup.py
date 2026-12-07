@@ -42,6 +42,15 @@ class LookupTests(unittest.TestCase):
         self.client = self.enterContext(TestClient(self.app))
         self.client.headers["Authorization"] = "Bearer " + token
 
+    def test_partial_pilot_lists_known_place_without_claiming_metro_coverage(self):
+        self.start(gap=True)
+        result = self.client.get("/v1/areas/us-place-5100003").json()["area"]
+        self.assertEqual(result["unavailable_reason"], "missing_geometry")
+        self.assertFalse(result["display_package_available"])
+        self.assertEqual(result["cbsa_ids"], [])
+        self.assertEqual(self.client.get("/v1/display-groups/").json()["items"], [])
+        self.assertNotIn("group_catalogue", self.client.get("/v1/datasets/current/summary").json()["operations"])
+
     def point(self, x, y):
         return self.client.post("/v1/lookup", json={"longitude": x, "latitude": y})
 
@@ -117,7 +126,7 @@ class LookupTests(unittest.TestCase):
     def test_input_access_and_capability_contract(self):
         self.start()
         summary = self.client.get("/v1/datasets/current/summary")
-        self.assertEqual(summary.json()["operations"], {"place_circle": 1, "point_lookup": 1})
+        self.assertEqual(summary.json()["operations"], {"place_circle": 1, "point_lookup": 1, "area_catalogue": 1})
         self.assertEqual(summary.headers["X-Maps-Dataset-Version"], self.version)
         self.assertEqual(summary.headers["Cache-Control"], "no-store")
         for params in ({"layer": "administrative"}, {"level": "county"}, {"limit": 101}, {"offset": True}, {"extra": 1}):

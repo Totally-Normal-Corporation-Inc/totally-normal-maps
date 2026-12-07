@@ -9,6 +9,7 @@ from totally_normal_maps.catalogue import geometry_issue, read_json
 from totally_normal_maps.circle import (Budget, CircleInput, CirclePredicate, CircleQuery, CircleUnavailable,
                                        circle_page, polygon_parts)
 from totally_normal_maps.display_packages import file_signature
+from .catalogue import USCatalogue
 from .display import GROUP_ID
 from .pilot import LAYERS, NATIONAL_FORMAT, load_release, open_readonly
 
@@ -108,7 +109,7 @@ class USLookup:
         national = read_json(directory / "manifest.json")["format"] == NATIONAL_FORMAT
         parts = defaultdict(list)
         with open_readonly(path) as db:
-            self.area_levels = dict(db.execute("SELECT id, layer FROM areas"))
+            self.catalogue = USCatalogue(db, self.version, sources["boundary_date"], national, self.packages)
             issues = db.execute("SELECT DISTINCT statefp, layer FROM areas WHERE unavailable_reason IS NOT NULL").fetchall()
             if any(layer != "place" for _, layer in issues):
                 raise ValueError("Incomplete state or county assignment")
@@ -138,10 +139,16 @@ class USLookup:
             "boundary_date": sources["boundary_date"], "source": sources["product"],
             "attribution": sources["attribution"], "layer": "census",
             "coverage_by_level": {layer: sorted(sources["expected_counts"]) for layer in LAYERS},
-            "operations": {"point_lookup": 1, "place_circle": REVISION},
+            "operations": {"point_lookup": 1, "place_circle": REVISION, "area_catalogue": 1},
+            "catalogue_version": self.catalogue.version,
+            "links": {"areas": root_path + "/v1/areas"},
         }
 
+        if national or self.packages:
+            self.summary["operations"]["group_catalogue"] = 1
+            self.summary["links"]["display_groups"] = root_path + "/v1/display-groups/"
         if national:
+            self.summary["cbsa_source"] = self.catalogue.cbsa_source
             self.summary["area_counts_by_statefp"] = sources["expected_counts"]
         if self.packages:
             self.summary["operations"]["place_display_package"] = 1

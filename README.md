@@ -150,6 +150,7 @@ For the US national release, use `./package.sh --country us`. The US distributio
 - [Dataset attachments and application release workflow](docs/RELEASING.md)
 - [Architecture and consumer integration](docs/ARCHITECTURE.md)
 - [US Maps roadmap and pilot milestones](docs/US_MAPS_ROADMAP.md)
+- [Search US places and metro areas](docs/US_NATIONAL_DATASET.md#search-places-and-metro-areas)
 - [US national release, jurisdiction inventory and measurements](docs/US_NATIONAL_DATASET.md)
 - [US image, release lock and staging rehearsal](docs/US_DEPLOYMENT.md)
 - [Geography evidence and outstanding work](docs/research/canada-overview.md)

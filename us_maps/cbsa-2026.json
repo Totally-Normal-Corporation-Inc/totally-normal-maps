@@ -1,0 +1,9 @@
+{
+  "boundary_date": "2026-01-01",
+  "source": "U.S. Census Bureau, 2026 National CBSA Gazetteer",
+  "url": "https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2026_Gazetteer/2026_Gaz_cbsa_national.zip",
+  "member": "2026_Gaz_cbsa_national.txt",
+  "bytes": 44593,
+  "sha256": "9ddb15af7cdc50a5392fd3a684efc287008270537f9b2b7b3170c43d2784adf1",
+  "inventory_sha256": "defc66edb2cd76bb036fb3317c92b6253fb4a4b4912398856d7ee28aa598193d"
+}

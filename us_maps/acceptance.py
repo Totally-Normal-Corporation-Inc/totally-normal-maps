@@ -201,7 +201,82 @@ def check_national_http(client, summary):
             raise ValueError("Expected explicit failure outside the supported US footprint")
 
 
+def check_catalogues(directory):
+    """Walk both national catalogues over mounted HTTP and reconcile every membership with SQLite."""
+    from collections import Counter, defaultdict
+
+    version = verify(directory)
+    if read_json(directory / "manifest.json")["format"] != NATIONAL_FORMAT:
+        raise ValueError("Catalogue acceptance requires the national release")
+    with open_readonly(directory / "catalogue.sqlite3") as db:
+        places = dict(db.execute("SELECT id, name FROM areas WHERE layer='place'"))
+        counties = defaultdict(set)
+        members = defaultdict(set)
+        for uid, cbsa in db.execute("SELECT id,cbsafp FROM areas WHERE layer='county' AND cbsafp IS NOT NULL"):
+            counties["us-cbsa-" + cbsa].add(uid)
+        for cbsa, place in db.execute("""SELECT c.cbsafp, r.place_id FROM place_counties r
+                                        JOIN areas c ON c.id=r.county_id WHERE c.cbsafp IS NOT NULL"""):
+            members["us-cbsa-" + cbsa].add(place)
+
+    token = secrets.token_urlsafe(32)
+    settings = Settings(dataset=directory, manifest_sha256=version, tokens={"acceptance": token},
+                        allowed_hosts=("testserver",))
+    with TestClient(create_app(settings, root_path="/us")) as client:
+        client.headers.update({"Authorization": "Bearer " + token, "If-Match": f'"{version}"'})
+        summary = client.get("/us/v1/datasets/current/summary").raise_for_status().json()
+        client.headers["If-Catalogue-Version"] = summary["catalogue_version"]
+
+        def records(link, **params):
+            offset = 0
+            while offset is not None:
+                r = client.get(summary["links"][link], params={**params, "offset": offset}).raise_for_status()
+                page = r.json()
+                if (page["offset"] != offset or page["dataset_version"] != version or len(r.content) > 256 * 1024
+                        or page["catalogue_version"] != summary["catalogue_version"]):
+                    raise ValueError("Inconsistent catalogue page")
+                yield from page["items"]
+                end = offset + len(page["items"])
+                offset = page["next_offset"]
+                if (offset != (end if end < page["total"] else None)
+                        or (offset is not None and not page["items"])):
+                    raise ValueError("Incomplete catalogue pagination")
+
+        places_url = summary["links"]["areas"]
+        portland = client.get(places_url, params={"level": "place", "q": "Portland", "parent_id": "us-state-41"})
+        city, = [r for r in portland.raise_for_status().json()["items"] if r["name"] == "Portland"]
+        metros = client.get(summary["links"]["display_groups"], params={"kind": "metropolitan", "q": "Portland"})
+        group, = [g for g in metros.raise_for_status().json()["items"] if g["id"] == "us-cbsa-38900"]
+        if (city["id"] != "us-place-4159000" or city["id"] not in group["place_ids"]
+                or group["id"] not in city["cbsa_ids"] or group["state_ids"] != ["us-state-41", "us-state-53"]):
+            raise ValueError("Portland place search and cross-state metro disagree")
+        kinds = Counter()
+        for place in records("areas", level="place", limit=500):
+            if places.pop(place["id"]) != place["name"]:
+                raise ValueError("Incorrect place name")
+            kinds[place["kind"]] += 1
+        if places:
+            raise ValueError("Missing places in HTTP catalogue")
+        for group in records("display_groups", limit=25):
+            uid = group["id"]
+            kinds[group["kind"]] += 1
+            if group["kind"] == "curated":
+                if sorted("us-place-" + p for p in GROUP) != group["place_ids"]:
+                    raise ValueError("Incorrect curated display roster")
+                continue
+            if (sorted(counties.pop(uid)) != group["county_ids"]
+                    or sorted(members.pop(uid, set())) != group["place_ids"]):
+                raise ValueError(f"Incorrect county or place membership for {uid}")
+        if counties or members:
+            raise ValueError("Missing CBSA records in HTTP catalogue")
+        return {"dataset_version": version, "catalogue_version": summary["catalogue_version"], **kinds}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("directory", type=Path)
-    print("US release examples passed for", check(parser.parse_args().directory, report=print))
+    parser.add_argument("--catalogues", action="store_true", help="Reconcile all national places and groups via HTTP")
+    args = parser.parse_args()
+    if args.catalogues:
+        print(check_catalogues(args.directory))
+    else:
+        print("US release examples passed for", check(args.directory, report=print))
