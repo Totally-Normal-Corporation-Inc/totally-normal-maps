@@ -4,6 +4,37 @@ The national release covers the 50 states and the District of Columbia. The auth
 
 Puerto Rico, American Samoa, Guam, the Northern Mariana Islands, the US Virgin Islands and the US Minor Outlying Islands are outside this edition. Adding territories requires a separate review of their place and county equivalents and coordinate operations. A point outside the footprint, or a circle extending into unsupported land or water, returns HTTP 409 with `coverage_incomplete`, reason `outside_pilot_coverage`, and no results. The historical reason code refers to the active release’s footprint. Cross-state circles wholly inside the footprint return paginated places under US calculation revision 1. The display capability continues to list its five supported DC-area selections. [Point, reach and display contracts](US_PILOT_CONTRACT.md)
 
+## Search places and metro areas
+
+The pinned 2026 national release lists **32,071 Census places** (19,514 incorporated places and 12,557 census-designated places), **387 metropolitan areas**, and **538 micropolitan areas**. The catalogue also lists one curated display group. The offline acceptance command below reconciles every published place and statistical group with the national database.
+
+Use the authenticated US summary at `/us/v1/datasets/current/summary`. Follow its `links.areas` and `links.display_groups` when `operations.area_catalogue` and `operations.group_catalogue` are present. These operations use revision 1. The same endpoints work without the `/us` prefix in a standalone service. Examples below use the shared mount.
+
+| GET or HEAD | What the result contains |
+| --- | --- |
+| `/us/v1/areas?level=place&q=Portland` | Incorporated places and census-designated places whose name or ID contains Portland. Results have distinct place and state IDs. |
+| `/us/v1/areas?level=place&kind=incorporated_place&parent_id=us-state-41` | Incorporated places in Oregon. Use `kind=census_designated_place` for CDPs. |
+| `/us/v1/areas/us-place-4159000` | The Portland, Oregon record, including county and statistical group IDs. The same ID is returned by point lookup. |
+| `/us/v1/display-groups/?kind=metropolitan&q=Portland` | Named metro areas, including Portland–Vancouver–Hillsboro across Oregon and Washington. |
+| `/us/v1/display-groups/?kind=micropolitan&state_id=us-state-41` | Micropolitan areas with at least one Oregon member county. |
+| `/us/v1/areas?level=place&within_id=us-cbsa-38900` | The place records related to that metro, with pagination. |
+
+Area search accepts `level=state|county|place`, `kind`, `layer=census`, `q`, `parent_id` and `within_id`. It returns published names, names with legal/statistical type, state name and ID, browse parent, related county and CBSA IDs, any assignment-unavailability reason and whether the place has a prepared display package. Counties and places both have their state as browse parent. Use `within_id` to browse the places related to a county, the counties and places of a CBSA, or the places of a curated group. Group search accepts `kind=metropolitan|micropolitan|curated`, `state_id` and `q`. Both searches match substrings without case or accent distinctions, and sort by normalized name then stable ID. The area detail envelope uses `area` and both version fields.
+
+Census metropolitan and micropolitan statistical areas (CBSAs) have stable IDs of the form `us-cbsa-38900`. Each group lists its member counties, their states and every Census place with a verified positive-area relationship to any member county. A multi-county place may appear in multiple CBSAs. Places outside CBSAs remain searchable, and an empty place list in point lookup can be correct in a rural location. A group's `place_ids` are related places across the entire statistical area, including suburbs. For a curated group, `county_ids` locates its selected places. Official CBSA names and types come from the same-vintage Census Gazetteer, joined to the published counties by CBSA code. The summary identifies this source in `cbsa_source`. This edition covers 50 states and DC. [2026 Census Gazetteer](https://www.census.gov/geographies/reference-files/time-series/geo/gazetteer-files.2026.html) · [Reviewed source and derived inventory checksums](../us_maps/cbsa-2026.json)
+
+Read `map.status` before requesting a display. A ready group gives `map.anchor_id` for the existing place display-package route and `map.bbox` for the group. For an official CBSA in this release, `map.status` is `unsupported`, `map.reason` is `package_not_built`, and both fields for the anchor and bounds are null. The curated Washington, DC core has a ready five-place package. Older pilot releases list only their covered areas and any curated group they actually prepared.
+
+Lists return `dataset_version`, `catalogue_version`, `total`, `offset`, `limit`, `next_offset` and `items`. Area pages default to 100 items and accept up to 500. Group pages default to 10 and accept up to 25. Pages fit 256 KiB by returning fewer whole records when needed. Follow `next_offset` until null. Authenticate with the server-side US bearer token. Send `If-Match: "<dataset_version>"` on every continuation (428 if absent). For imports also send `If-Catalogue-Version: <catalogue_version>` from the summary to bind the exact metadata edition. Either stale pin returns 412. GET and HEAD share ETag and length, authorized `If-None-Match` supports 304 and responses use private, no-store. Unknown IDs return 404 and unsupported or repeated parameters return 422.
+
+The national image contains a checksummed, offline CBSA name table. Its source and derived checksums are independent of the geometry release. The catalogue fingerprint also binds the data manifest, effective group records and contract revision. Deploy the US-enabled image with its pinned database through the existing shared-stack workflow. A refreshed Gazetteer requires a matching boundary vintage and reviewed checksums. To reproduce the name table from the reviewed local ZIP and reconcile the complete HTTP inventory against an unpacked national release, run the following commands.
+
+```sh
+python tools/prepare_us_cbsa.py .local/us-national/2026_Gaz_cbsa_national.zip .local/us-national/cbsa-rebuilt.tsv
+cmp .local/us-national/cbsa-rebuilt.tsv us_maps/cbsa-2026.tsv
+python -m us_maps.acceptance .local/us-national/candidate --catalogues
+```
+
 ## Inputs and reproduction
 
 The source lock covers 53 official 2026 TIGER/Line archives, one national state file, one national county file and 51 place files. The boundary date is January 1, 2026. Each entry pins the official URL, byte length and SHA-256. The builder checks the pins before reading features and checks every jurisdiction's counts against the lock. Source attribution travels with the dataset. [Census release](https://www.census.gov/geographies/mapping-files/2026/geo/tiger-line-file.html) · [Reviewed input lock and per-layer inventory](../us_maps/tiger2026-national.json)

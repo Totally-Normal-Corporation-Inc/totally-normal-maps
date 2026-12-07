@@ -1,0 +1,935 @@
+10100	micropolitan	Aberdeen, SD Micro Area
+10140	micropolitan	Aberdeen, WA Micro Area
+10180	metropolitan	Abilene, TX Metro Area
+10220	micropolitan	Ada, OK Micro Area
+10300	micropolitan	Adrian, MI Micro Area
+10380	metropolitan	Aguadilla, PR Metro Area
+10420	metropolitan	Akron, OH Metro Area
+10460	micropolitan	Alamogordo, NM Micro Area
+10480	micropolitan	Alamosa, CO Micro Area
+10500	metropolitan	Albany, GA Metro Area
+10540	metropolitan	Albany, OR Metro Area
+10580	metropolitan	Albany-Schenectady-Troy, NY Metro Area
+10620	micropolitan	Albemarle, NC Micro Area
+10660	micropolitan	Albert Lea, MN Micro Area
+10700	micropolitan	Albertville, AL Micro Area
+10740	metropolitan	Albuquerque, NM Metro Area
+10760	micropolitan	Alexander City, AL Micro Area
+10780	metropolitan	Alexandria, LA Metro Area
+10820	micropolitan	Alexandria, MN Micro Area
+10860	micropolitan	Alice, TX Micro Area
+10900	metropolitan	Allentown-Bethlehem-Easton, PA-NJ Metro Area
+10940	micropolitan	Alma, MI Micro Area
+10980	micropolitan	Alpena, MI Micro Area
+11020	metropolitan	Altoona, PA Metro Area
+11060	micropolitan	Altus, OK Micro Area
+11100	metropolitan	Amarillo, TX Metro Area
+11140	micropolitan	Americus, GA Micro Area
+11180	metropolitan	Ames, IA Metro Area
+11200	metropolitan	Amherst Town-Northampton, MA Metro Area
+11220	micropolitan	Amsterdam, NY Micro Area
+11260	metropolitan	Anchorage, AK Metro Area
+11360	micropolitan	Anderson Creek, NC Micro Area
+11380	micropolitan	Andrews, TX Micro Area
+11420	micropolitan	Angola, IN Micro Area
+11460	metropolitan	Ann Arbor, MI Metro Area
+11500	metropolitan	Anniston-Oxford, AL Metro Area
+11540	metropolitan	Appleton, WI Metro Area
+11580	micropolitan	Arcadia, FL Micro Area
+11620	micropolitan	Ardmore, OK Micro Area
+11640	metropolitan	Arecibo, PR Metro Area
+11660	micropolitan	Arkadelphia, AR Micro Area
+11680	micropolitan	Arkansas City-Winfield, KS Micro Area
+11700	metropolitan	Asheville, NC Metro Area
+11740	micropolitan	Ashland, OH Micro Area
+11820	micropolitan	Astoria, OR Micro Area
+11860	micropolitan	Atchison, KS Micro Area
+11900	micropolitan	Athens, OH Micro Area
+11940	micropolitan	Athens, TN Micro Area
+11980	micropolitan	Athens, TX Micro Area
+12020	metropolitan	Athens-Clarke County, GA Metro Area
+12060	metropolitan	Atlanta-Sandy Springs-Roswell, GA Metro Area
+12100	metropolitan	Atlantic City-Hammonton, NJ Metro Area
+12140	micropolitan	Auburn, IN Micro Area
+12180	micropolitan	Auburn, NY Micro Area
+12220	metropolitan	Auburn-Opelika, AL Metro Area
+12260	metropolitan	Augusta-Richmond County, GA-SC Metro Area
+12300	micropolitan	Augusta-Waterville, ME Micro Area
+12380	micropolitan	Austin, MN Micro Area
+12420	metropolitan	Austin-Round Rock-San Marcos, TX Metro Area
+12460	micropolitan	Bainbridge, GA Micro Area
+12520	micropolitan	Baker City, OR Micro Area
+12540	metropolitan	Bakersfield-Delano, CA Metro Area
+12580	metropolitan	Baltimore-Columbia-Towson, MD Metro Area
+12620	metropolitan	Bangor, ME Metro Area
+12660	micropolitan	Baraboo, WI Micro Area
+12700	metropolitan	Barnstable Town, MA Metro Area
+12740	micropolitan	Barre, VT Micro Area
+12780	micropolitan	Bartlesville, OK Micro Area
+12860	micropolitan	Batavia, NY Micro Area
+12900	micropolitan	Batesville, AR Micro Area
+12940	metropolitan	Baton Rouge, LA Metro Area
+12980	metropolitan	Battle Creek, MI Metro Area
+13020	metropolitan	Bay City, MI Metro Area
+13060	micropolitan	Bay City, TX Micro Area
+13100	micropolitan	Beatrice, NE Micro Area
+13140	metropolitan	Beaumont-Port Arthur, TX Metro Area
+13180	micropolitan	Beaver Dam, WI Micro Area
+13220	metropolitan	Beckley, WV Metro Area
+13260	micropolitan	Bedford, IN Micro Area
+13300	micropolitan	Beeville, TX Micro Area
+13340	micropolitan	Bellefontaine, OH Micro Area
+13380	metropolitan	Bellingham, WA Metro Area
+13420	micropolitan	Bemidji, MN Micro Area
+13460	metropolitan	Bend, OR Metro Area
+13540	micropolitan	Bennington, VT Micro Area
+13660	micropolitan	Big Rapids, MI Micro Area
+13700	micropolitan	Big Spring, TX Micro Area
+13740	metropolitan	Billings, MT Metro Area
+13780	metropolitan	Binghamton, NY Metro Area
+13820	metropolitan	Birmingham, AL Metro Area
+13860	micropolitan	Bishop, CA Micro Area
+13900	metropolitan	Bismarck, ND Metro Area
+13940	micropolitan	Blackfoot, ID Micro Area
+13980	metropolitan	Blacksburg-Christiansburg-Radford, VA Metro Area
+14010	metropolitan	Bloomington, IL Metro Area
+14020	metropolitan	Bloomington, IN Metro Area
+14100	micropolitan	Bloomsburg-Berwick, PA Micro Area
+14140	micropolitan	Bluefield, WV-VA Micro Area
+14180	micropolitan	Blytheville, AR Micro Area
+14220	micropolitan	Bogalusa, LA Micro Area
+14260	metropolitan	Boise City, ID Metro Area
+14300	micropolitan	Bonham, TX Micro Area
+14380	micropolitan	Boone, NC Micro Area
+14420	micropolitan	Borger, TX Micro Area
+14460	metropolitan	Boston-Cambridge-Newton, MA-NH Metro Area
+14500	metropolitan	Boulder, CO Metro Area
+14540	metropolitan	Bowling Green, KY Metro Area
+14580	metropolitan	Bozeman, MT Metro Area
+14620	micropolitan	Bradford, PA Micro Area
+14660	micropolitan	Brainerd, MN Micro Area
+14700	micropolitan	Branson, MO Micro Area
+14710	micropolitan	Brattleboro, VT Micro Area
+14720	micropolitan	Breckenridge, CO Micro Area
+14740	metropolitan	Bremerton-Silverdale-Port Orchard, WA Metro Area
+14780	micropolitan	Brenham, TX Micro Area
+14820	micropolitan	Brevard, NC Micro Area
+14860	metropolitan	Bridgeport-Stamford-Danbury, CT Metro Area
+14940	micropolitan	Brigham City, UT-ID Micro Area
+15020	micropolitan	Brookhaven, MS Micro Area
+15060	micropolitan	Brookings, OR Micro Area
+15100	micropolitan	Brookings, SD Micro Area
+15180	metropolitan	Brownsville-Harlingen, TX Metro Area
+15220	micropolitan	Brownwood, TX Micro Area
+15260	metropolitan	Brunswick-St. Simons, GA Metro Area
+15340	micropolitan	Bucyrus, OH Micro Area
+15380	metropolitan	Buffalo-Cheektowaga, NY Metro Area
+15420	micropolitan	Burley, ID Micro Area
+15460	micropolitan	Burlington, IA-IL Micro Area
+15500	metropolitan	Burlington, NC Metro Area
+15540	metropolitan	Burlington-South Burlington, VT Metro Area
+15580	micropolitan	Butte-Silver Bow, MT Micro Area
+15620	micropolitan	Cadillac, MI Micro Area
+15660	micropolitan	Calhoun, GA Micro Area
+15700	micropolitan	Cambridge, MD Micro Area
+15740	micropolitan	Cambridge, OH Micro Area
+15780	micropolitan	Camden, AR Micro Area
+15820	micropolitan	Campbellsville, KY Micro Area
+15860	micropolitan	Cañon City, CO Micro Area
+15900	micropolitan	Canton, IL Micro Area
+15940	metropolitan	Canton-Massillon, OH Metro Area
+15980	metropolitan	Cape Coral-Fort Myers, FL Metro Area
+16020	metropolitan	Cape Girardeau, MO-IL Metro Area
+16060	micropolitan	Carbondale, IL Micro Area
+16100	micropolitan	Carlsbad-Artesia, NM Micro Area
+16140	micropolitan	Carroll, IA Micro Area
+16180	metropolitan	Carson City, NV Metro Area
+16220	metropolitan	Casper, WY Metro Area
+16260	micropolitan	Cedar City, UT Micro Area
+16300	metropolitan	Cedar Rapids, IA Metro Area
+16340	micropolitan	Cedartown, GA Micro Area
+16380	micropolitan	Celina, OH Micro Area
+16460	micropolitan	Centralia, IL Micro Area
+16500	micropolitan	Centralia, WA Micro Area
+16540	metropolitan	Chambersburg, PA Metro Area
+16580	metropolitan	Champaign-Urbana, IL Metro Area
+16620	metropolitan	Charleston, WV Metro Area
+16660	micropolitan	Charleston-Mattoon, IL Micro Area
+16700	metropolitan	Charleston-North Charleston, SC Metro Area
+16740	metropolitan	Charlotte-Concord-Gastonia, NC-SC Metro Area
+16820	metropolitan	Charlottesville, VA Metro Area
+16860	metropolitan	Chattanooga, TN-GA Metro Area
+16940	metropolitan	Cheyenne, WY Metro Area
+16980	metropolitan	Chicago-Naperville-Elgin, IL-IN Metro Area
+17020	metropolitan	Chico, CA Metro Area
+17060	micropolitan	Chillicothe, OH Micro Area
+17140	metropolitan	Cincinnati, OH-KY-IN Metro Area
+17220	micropolitan	Clarksburg, WV Micro Area
+17260	micropolitan	Clarksdale, MS Micro Area
+17300	metropolitan	Clarksville, TN-KY Metro Area
+17340	micropolitan	Clearlake, CA Micro Area
+17380	micropolitan	Cleveland, MS Micro Area
+17410	metropolitan	Cleveland, OH Metro Area
+17420	metropolitan	Cleveland, TN Metro Area
+17500	micropolitan	Clewiston, FL Micro Area
+17540	micropolitan	Clinton, IA Micro Area
+17580	micropolitan	Clovis, NM Micro Area
+17620	micropolitan	Coamo, PR Micro Area
+17640	micropolitan	Coco, PR Micro Area
+17650	micropolitan	Cody, WY Micro Area
+17660	metropolitan	Coeur d'Alene, ID Metro Area
+17740	micropolitan	Coldwater, MI Micro Area
+17780	metropolitan	College Station-Bryan, TX Metro Area
+17820	metropolitan	Colorado Springs, CO Metro Area
+17860	metropolitan	Columbia, MO Metro Area
+17900	metropolitan	Columbia, SC Metro Area
+17980	metropolitan	Columbus, GA-AL Metro Area
+18020	metropolitan	Columbus, IN Metro Area
+18060	micropolitan	Columbus, MS Micro Area
+18100	micropolitan	Columbus, NE Micro Area
+18140	metropolitan	Columbus, OH Metro Area
+18180	micropolitan	Concord, NH Micro Area
+18220	micropolitan	Connersville, IN Micro Area
+18260	micropolitan	Cookeville, TN Micro Area
+18300	micropolitan	Coos Bay-North Bend, OR Micro Area
+18340	micropolitan	Corbin, KY Micro Area
+18380	micropolitan	Cordele, GA Micro Area
+18420	micropolitan	Corinth, MS Micro Area
+18460	micropolitan	Cornelia, GA Micro Area
+18500	micropolitan	Corning, NY Micro Area
+18580	metropolitan	Corpus Christi, TX Metro Area
+18620	micropolitan	Corsicana, TX Micro Area
+18660	micropolitan	Cortland, NY Micro Area
+18700	metropolitan	Corvallis, OR Metro Area
+18740	micropolitan	Coshocton, OH Micro Area
+18820	micropolitan	Crawfordsville, IN Micro Area
+18860	micropolitan	Crescent City, CA Micro Area
+18880	metropolitan	Crestview-Fort Walton Beach-Destin, FL Metro Area
+18900	micropolitan	Crossville, TN Micro Area
+18980	micropolitan	Cullman, AL Micro Area
+19060	micropolitan	Cumberland, MD-WV Micro Area
+19100	metropolitan	Dallas-Fort Worth-Arlington, TX Metro Area
+19140	metropolitan	Dalton, GA Metro Area
+19180	micropolitan	Danville, IL Micro Area
+19220	micropolitan	Danville, KY Micro Area
+19260	micropolitan	Danville, VA Micro Area
+19300	metropolitan	Daphne-Fairhope-Foley, AL Metro Area
+19340	metropolitan	Davenport-Moline-Rock Island, IA-IL Metro Area
+19430	metropolitan	Dayton-Kettering-Beavercreek, OH Metro Area
+19460	metropolitan	Decatur, AL Metro Area
+19500	metropolitan	Decatur, IL Metro Area
+19540	micropolitan	Decatur, IN Micro Area
+19580	micropolitan	Defiance, OH Micro Area
+19620	micropolitan	Del Rio, TX Micro Area
+19660	metropolitan	Deltona-Daytona Beach-Ormond Beach, FL Metro Area
+19700	micropolitan	Deming, NM Micro Area
+19740	metropolitan	Denver-Aurora-Centennial, CO Metro Area
+19760	micropolitan	DeRidder, LA Micro Area
+19780	metropolitan	Des Moines-West Des Moines, IA Metro Area
+19810	micropolitan	Detroit Lakes, MN Micro Area
+19820	metropolitan	Detroit-Warren-Dearborn, MI Metro Area
+19860	micropolitan	Dickinson, ND Micro Area
+19940	micropolitan	Dixon, IL Micro Area
+19980	micropolitan	Dodge City, KS Micro Area
+20020	metropolitan	Dothan, AL Metro Area
+20060	micropolitan	Douglas, GA Micro Area
+20100	metropolitan	Dover, DE Metro Area
+20140	micropolitan	Dublin, GA Micro Area
+20180	micropolitan	DuBois, PA Micro Area
+20220	metropolitan	Dubuque, IA Metro Area
+20260	metropolitan	Duluth, MN-WI Metro Area
+20300	micropolitan	Dumas, TX Micro Area
+20340	micropolitan	Duncan, OK Micro Area
+20420	micropolitan	Durango, CO Micro Area
+20460	micropolitan	Durant, OK Micro Area
+20500	metropolitan	Durham-Chapel Hill, NC Metro Area
+20540	micropolitan	Dyersburg, TN Micro Area
+20580	metropolitan	Eagle Pass, TX Metro Area
+20660	micropolitan	Easton, MD Micro Area
+20700	micropolitan	East Stroudsburg, PA Micro Area
+20740	metropolitan	Eau Claire, WI Metro Area
+20780	micropolitan	Edwards, CO Micro Area
+20820	micropolitan	Effingham, IL Micro Area
+20900	micropolitan	El Campo, TX Micro Area
+20940	metropolitan	El Centro, CA Metro Area
+20980	micropolitan	El Dorado, AR Micro Area
+21020	micropolitan	Elizabeth City, NC Micro Area
+21060	metropolitan	Elizabethtown, KY Metro Area
+21120	micropolitan	Elk City, OK Micro Area
+21140	metropolitan	Elkhart-Goshen, IN Metro Area
+21180	micropolitan	Elkins, WV Micro Area
+21220	micropolitan	Elko, NV Micro Area
+21260	micropolitan	Ellensburg, WA Micro Area
+21300	metropolitan	Elmira, NY Metro Area
+21340	metropolitan	El Paso, TX Metro Area
+21380	micropolitan	Emporia, KS Micro Area
+21420	metropolitan	Enid, OK Metro Area
+21460	micropolitan	Enterprise, AL Micro Area
+21500	metropolitan	Erie, PA Metro Area
+21540	micropolitan	Escanaba, MI Micro Area
+21580	micropolitan	Española, NM Micro Area
+21640	micropolitan	Eufaula, AL-GA Micro Area
+21660	metropolitan	Eugene-Springfield, OR Metro Area
+21700	micropolitan	Eureka-Arcata, CA Micro Area
+21740	micropolitan	Evanston, WY-UT Micro Area
+21780	metropolitan	Evansville, IN Metro Area
+21820	metropolitan	Fairbanks-College, AK Metro Area
+21860	micropolitan	Fairmont, MN Micro Area
+21900	micropolitan	Fairmont, WV Micro Area
+21980	micropolitan	Fallon, NV Micro Area
+22020	metropolitan	Fargo, ND-MN Metro Area
+22060	micropolitan	Faribault-Northfield, MN Micro Area
+22100	micropolitan	Farmington, MO Micro Area
+22140	metropolitan	Farmington, NM Metro Area
+22180	metropolitan	Fayetteville, NC Metro Area
+22190	micropolitan	Fayetteville, TN Micro Area
+22220	metropolitan	Fayetteville-Springdale-Rogers, AR Metro Area
+22260	micropolitan	Fergus Falls, MN Micro Area
+22300	micropolitan	Findlay, OH Micro Area
+22340	micropolitan	Fitzgerald, GA Micro Area
+22380	metropolitan	Flagstaff, AZ Metro Area
+22420	metropolitan	Flint, MI Metro Area
+22500	metropolitan	Florence, SC Metro Area
+22520	metropolitan	Florence-Muscle Shoals, AL Metro Area
+22540	metropolitan	Fond du Lac, WI Metro Area
+22580	micropolitan	Forest City, NC Micro Area
+22620	micropolitan	Forrest City, AR Micro Area
+22660	metropolitan	Fort Collins-Loveland, CO Metro Area
+22700	micropolitan	Fort Dodge, IA Micro Area
+22780	micropolitan	Fort Leonard Wood, MO Micro Area
+22800	micropolitan	Fort Madison, IA Micro Area
+22820	micropolitan	Fort Morgan, CO Micro Area
+22840	micropolitan	Fort Payne, AL Micro Area
+22900	metropolitan	Fort Smith, AR-OK Metro Area
+23060	metropolitan	Fort Wayne, IN Metro Area
+23140	micropolitan	Frankfort, IN Micro Area
+23180	micropolitan	Frankfort, KY Micro Area
+23190	micropolitan	Franklin, KY Micro Area
+23240	micropolitan	Fredericksburg, TX Micro Area
+23300	micropolitan	Freeport, IL Micro Area
+23340	micropolitan	Fremont, NE Micro Area
+23380	micropolitan	Fremont, OH Micro Area
+23420	metropolitan	Fresno, CA Metro Area
+23460	metropolitan	Gadsden, AL Metro Area
+23500	micropolitan	Gaffney, SC Micro Area
+23540	metropolitan	Gainesville, FL Metro Area
+23580	metropolitan	Gainesville, GA Metro Area
+23620	micropolitan	Gainesville, TX Micro Area
+23660	micropolitan	Galesburg, IL Micro Area
+23680	micropolitan	Gallipolis, OH Micro Area
+23700	micropolitan	Gallup, NM Micro Area
+23780	micropolitan	Garden City, KS Micro Area
+23820	micropolitan	Gardnerville Ranchos, NV-CA Micro Area
+23900	metropolitan	Gettysburg, PA Metro Area
+23940	micropolitan	Gillette, WY Micro Area
+23980	micropolitan	Glasgow, KY Micro Area
+24020	metropolitan	Glens Falls, NY Metro Area
+24100	micropolitan	Gloversville, NY Micro Area
+24140	metropolitan	Goldsboro, NC Metro Area
+24180	micropolitan	Granbury, TX Micro Area
+24220	metropolitan	Grand Forks, ND-MN Metro Area
+24260	metropolitan	Grand Island, NE Metro Area
+24300	metropolitan	Grand Junction, CO Metro Area
+24330	micropolitan	Grand Rapids, MN Micro Area
+24340	metropolitan	Grand Rapids-Wyoming-Kentwood, MI Metro Area
+24420	metropolitan	Grants Pass, OR Metro Area
+24460	micropolitan	Great Bend, KS Micro Area
+24500	metropolitan	Great Falls, MT Metro Area
+24540	metropolitan	Greeley, CO Metro Area
+24580	metropolitan	Green Bay, WI Metro Area
+24600	micropolitan	Greencastle, IN Micro Area
+24620	micropolitan	Greeneville, TN Micro Area
+24640	micropolitan	Greenfield, MA Micro Area
+24660	metropolitan	Greensboro-High Point, NC Metro Area
+24700	micropolitan	Greensburg, IN Micro Area
+24740	micropolitan	Greenville, MS Micro Area
+24780	metropolitan	Greenville, NC Metro Area
+24820	micropolitan	Greenville, OH Micro Area
+24860	metropolitan	Greenville-Anderson-Greer, SC Metro Area
+24900	micropolitan	Greenwood, MS Micro Area
+24940	micropolitan	Greenwood, SC Micro Area
+24980	micropolitan	Grenada, MS Micro Area
+25020	metropolitan	Guayama, PR Metro Area
+25060	metropolitan	Gulfport-Biloxi, MS Metro Area
+25100	micropolitan	Guymon, OK Micro Area
+25180	metropolitan	Hagerstown-Martinsburg, MD-WV Metro Area
+25200	micropolitan	Hailey, ID Micro Area
+25220	metropolitan	Hammond, LA Metro Area
+25260	metropolitan	Hanford-Corcoran, CA Metro Area
+25300	micropolitan	Hannibal, MO Micro Area
+25420	metropolitan	Harrisburg-Carlisle, PA Metro Area
+25460	micropolitan	Harrison, AR Micro Area
+25500	metropolitan	Harrisonburg, VA Metro Area
+25540	metropolitan	Hartford-West Hartford-East Hartford, CT Metro Area
+25580	micropolitan	Hastings, NE Micro Area
+25620	metropolitan	Hattiesburg, MS Metro Area
+25700	micropolitan	Hays, KS Micro Area
+25720	micropolitan	Heber, UT Micro Area
+25740	metropolitan	Helena, MT Metro Area
+25770	micropolitan	Hemlock Farms, PA Micro Area
+25775	micropolitan	Henderson, KY Micro Area
+25780	micropolitan	Henderson, NC Micro Area
+25820	micropolitan	Hereford, TX Micro Area
+25840	micropolitan	Hermiston-Pendleton, OR Micro Area
+25850	micropolitan	Hermitage, PA Micro Area
+25860	metropolitan	Hickory-Lenoir-Morganton, NC Metro Area
+25880	micropolitan	Hillsdale, MI Micro Area
+25900	micropolitan	Hilo-Kailua, HI Micro Area
+25940	metropolitan	Hilton Head Island-Bluffton-Port Royal, SC Metro Area
+25980	metropolitan	Hinesville, GA Metro Area
+26020	micropolitan	Hobbs, NM Micro Area
+26090	micropolitan	Holland, MI Micro Area
+26140	metropolitan	Homosassa Springs, FL Metro Area
+26220	micropolitan	Hood River, OR Micro Area
+26300	metropolitan	Hot Springs, AR Metro Area
+26340	micropolitan	Houghton, MI Micro Area
+26380	metropolitan	Houma-Bayou Cane-Thibodaux, LA Metro Area
+26420	metropolitan	Houston-Pasadena-The Woodlands, TX Metro Area
+26460	micropolitan	Hudson, NY Micro Area
+26500	micropolitan	Huntingdon, PA Micro Area
+26540	micropolitan	Huntington, IN Micro Area
+26580	metropolitan	Huntington-Ashland, WV-KY-OH Metro Area
+26620	metropolitan	Huntsville, AL Metro Area
+26660	micropolitan	Huntsville, TX Micro Area
+26700	micropolitan	Huron, SD Micro Area
+26740	micropolitan	Hutchinson, KS Micro Area
+26780	micropolitan	Hutchinson, MN Micro Area
+26820	metropolitan	Idaho Falls, ID Metro Area
+26860	micropolitan	Indiana, PA Micro Area
+26900	metropolitan	Indianapolis-Carmel-Greenwood, IN Metro Area
+26980	metropolitan	Iowa City, IA Metro Area
+27020	micropolitan	Iron Mountain, MI-WI Micro Area
+27060	metropolitan	Ithaca, NY Metro Area
+27100	metropolitan	Jackson, MI Metro Area
+27140	metropolitan	Jackson, MS Metro Area
+27180	metropolitan	Jackson, TN Metro Area
+27220	micropolitan	Jackson, WY-ID Micro Area
+27260	metropolitan	Jacksonville, FL Metro Area
+27300	micropolitan	Jacksonville, IL Micro Area
+27340	metropolitan	Jacksonville, NC Metro Area
+27380	micropolitan	Jacksonville, TX Micro Area
+27420	micropolitan	Jamestown, ND Micro Area
+27460	micropolitan	Jamestown-Dunkirk, NY Micro Area
+27500	metropolitan	Janesville-Beloit, WI Metro Area
+27540	micropolitan	Jasper, IN Micro Area
+27600	micropolitan	Jefferson, GA Micro Area
+27620	metropolitan	Jefferson City, MO Metro Area
+27700	micropolitan	Jesup, GA Micro Area
+27740	metropolitan	Johnson City, TN Metro Area
+27780	metropolitan	Johnstown, PA Metro Area
+27860	metropolitan	Jonesboro, AR Metro Area
+27900	metropolitan	Joplin, MO-KS Metro Area
+27940	micropolitan	Juneau, AK Micro Area
+27980	metropolitan	Kahului-Wailuku, HI Metro Area
+28020	metropolitan	Kalamazoo-Portage, MI Metro Area
+28060	micropolitan	Kalispell, MT Micro Area
+28100	metropolitan	Kankakee, IL Metro Area
+28140	metropolitan	Kansas City, MO-KS Metro Area
+28180	micropolitan	Kapaa, HI Micro Area
+28260	micropolitan	Kearney, NE Micro Area
+28300	micropolitan	Keene, NH Micro Area
+28340	micropolitan	Kendallville, IN Micro Area
+28380	micropolitan	Kennett, MO Micro Area
+28420	metropolitan	Kennewick-Richland, WA Metro Area
+28450	metropolitan	Kenosha, WI Metro Area
+28500	micropolitan	Kerrville, TX Micro Area
+28540	micropolitan	Ketchikan, AK Micro Area
+28580	micropolitan	Key West-Key Largo, FL Micro Area
+28620	micropolitan	Kill Devil Hills, NC Micro Area
+28660	metropolitan	Killeen-Temple, TX Metro Area
+28680	micropolitan	Kingsland, GA Micro Area
+28700	metropolitan	Kingsport-Bristol, TN-VA Metro Area
+28740	metropolitan	Kingston, NY Metro Area
+28780	micropolitan	Kingsville, TX Micro Area
+28820	micropolitan	Kinston, NC Micro Area
+28860	micropolitan	Kirksville, MO Micro Area
+28880	metropolitan	Kiryas Joel-Poughkeepsie-Newburgh, NY Metro Area
+28900	micropolitan	Klamath Falls, OR Micro Area
+28940	metropolitan	Knoxville, TN Metro Area
+29020	metropolitan	Kokomo, IN Metro Area
+29060	micropolitan	Laconia, NH Micro Area
+29100	metropolitan	La Crosse-Onalaska, WI-MN Metro Area
+29180	metropolitan	Lafayette, LA Metro Area
+29200	metropolitan	Lafayette-West Lafayette, IN Metro Area
+29260	micropolitan	La Grande, OR Micro Area
+29300	micropolitan	LaGrange, GA-AL Micro Area
+29340	metropolitan	Lake Charles, LA Metro Area
+29380	micropolitan	Lake City, FL Micro Area
+29420	metropolitan	Lake Havasu City-Kingman, AZ Metro Area
+29460	metropolitan	Lakeland-Winter Haven, FL Metro Area
+29470	micropolitan	Lake of the Woods, VA Micro Area
+29540	metropolitan	Lancaster, PA Metro Area
+29620	metropolitan	Lansing-East Lansing, MI Metro Area
+29660	micropolitan	Laramie, WY Micro Area
+29700	metropolitan	Laredo, TX Metro Area
+29720	micropolitan	Lares, PR Micro Area
+29740	metropolitan	Las Cruces, NM Metro Area
+29780	micropolitan	Las Vegas, NM Micro Area
+29820	metropolitan	Las Vegas-Henderson-North Las Vegas, NV Metro Area
+29860	micropolitan	Laurel, MS Micro Area
+29900	micropolitan	Laurinburg, NC Micro Area
+29940	metropolitan	Lawrence, KS Metro Area
+29980	micropolitan	Lawrenceburg, TN Micro Area
+30020	metropolitan	Lawton, OK Metro Area
+30060	micropolitan	Lebanon, MO Micro Area
+30140	metropolitan	Lebanon, PA Metro Area
+30150	micropolitan	Lebanon-Claremont, NH-VT Micro Area
+30180	micropolitan	Le Mars, IA Micro Area
+30260	micropolitan	Lewisburg, PA Micro Area
+30280	micropolitan	Lewisburg, TN Micro Area
+30300	metropolitan	Lewiston, ID-WA Metro Area
+30340	metropolitan	Lewiston-Auburn, ME Metro Area
+30380	micropolitan	Lewistown, PA Micro Area
+30420	micropolitan	Lexington, NE Micro Area
+30460	metropolitan	Lexington-Fayette, KY Metro Area
+30500	metropolitan	Lexington Park, MD Metro Area
+30580	micropolitan	Liberal, KS Micro Area
+30620	metropolitan	Lima, OH Metro Area
+30660	micropolitan	Lincoln, IL Micro Area
+30700	metropolitan	Lincoln, NE Metro Area
+30780	metropolitan	Little Rock-North Little Rock-Conway, AR Metro Area
+30820	micropolitan	Lock Haven, PA Micro Area
+30860	metropolitan	Logan, UT-ID Metro Area
+30900	micropolitan	Logansport, IN Micro Area
+30980	metropolitan	Longview, TX Metro Area
+31020	metropolitan	Longview-Kelso, WA Metro Area
+31060	micropolitan	Los Alamos, NM Micro Area
+31080	metropolitan	Los Angeles-Long Beach-Anaheim, CA Metro Area
+31140	metropolitan	Louisville/Jefferson County, KY-IN Metro Area
+31180	metropolitan	Lubbock, TX Metro Area
+31220	micropolitan	Ludington, MI Micro Area
+31260	micropolitan	Lufkin, TX Micro Area
+31300	micropolitan	Lumberton, NC Micro Area
+31340	metropolitan	Lynchburg, VA Metro Area
+31380	micropolitan	Macomb, IL Micro Area
+31420	metropolitan	Macon-Bibb County, GA Metro Area
+31500	micropolitan	Madison, IN Micro Area
+31540	metropolitan	Madison, WI Metro Area
+31580	micropolitan	Madisonville, KY Micro Area
+31620	micropolitan	Magnolia, AR Micro Area
+31680	micropolitan	Malvern, AR Micro Area
+31700	metropolitan	Manchester-Nashua, NH Metro Area
+31740	metropolitan	Manhattan, KS Metro Area
+31820	micropolitan	Manitowoc, WI Micro Area
+31860	metropolitan	Mankato, MN Metro Area
+31900	metropolitan	Mansfield, OH Metro Area
+31930	micropolitan	Marietta, OH Micro Area
+31940	micropolitan	Marinette, WI-MI Micro Area
+31980	micropolitan	Marion, IN Micro Area
+32000	micropolitan	Marion, NC Micro Area
+32020	micropolitan	Marion, OH Micro Area
+32060	micropolitan	Marion-Herrin, IL Micro Area
+32100	micropolitan	Marquette, MI Micro Area
+32140	micropolitan	Marshall, MN Micro Area
+32180	micropolitan	Marshall, MO Micro Area
+32260	micropolitan	Marshalltown, IA Micro Area
+32280	micropolitan	Martin, TN Micro Area
+32300	micropolitan	Martinsville, VA Micro Area
+32340	micropolitan	Maryville, MO Micro Area
+32380	micropolitan	Mason City, IA Micro Area
+32390	micropolitan	Massena-Ogdensburg, NY Micro Area
+32420	metropolitan	Mayagüez, PR Metro Area
+32460	micropolitan	Mayfield, KY Micro Area
+32540	micropolitan	McAlester, OK Micro Area
+32580	metropolitan	McAllen-Edinburg-Mission, TX Metro Area
+32620	micropolitan	McComb, MS Micro Area
+32660	micropolitan	McMinnville, TN Micro Area
+32700	micropolitan	McPherson, KS Micro Area
+32740	micropolitan	Meadville, PA Micro Area
+32780	metropolitan	Medford, OR Metro Area
+32820	metropolitan	Memphis, TN-MS-AR Metro Area
+32860	micropolitan	Menomonie, WI Micro Area
+32900	metropolitan	Merced, CA Metro Area
+32940	micropolitan	Meridian, MS Micro Area
+33020	micropolitan	Mexico, MO Micro Area
+33060	micropolitan	Miami, OK Micro Area
+33100	metropolitan	Miami-Fort Lauderdale-West Palm Beach, FL Metro Area
+33140	metropolitan	Michigan City-La Porte, IN Metro Area
+33180	micropolitan	Middlesborough, KY Micro Area
+33220	metropolitan	Midland, MI Metro Area
+33260	metropolitan	Midland, TX Metro Area
+33300	micropolitan	Milledgeville, GA Micro Area
+33340	metropolitan	Milwaukee-Waukesha, WI Metro Area
+33380	micropolitan	Minden, LA Micro Area
+33420	micropolitan	Mineral Wells, TX Micro Area
+33460	metropolitan	Minneapolis-St. Paul-Bloomington, MN-WI Metro Area
+33500	metropolitan	Minot, ND Metro Area
+33540	metropolitan	Missoula, MT Metro Area
+33580	micropolitan	Mitchell, SD Micro Area
+33620	micropolitan	Moberly, MO Micro Area
+33660	metropolitan	Mobile, AL Metro Area
+33700	metropolitan	Modesto, CA Metro Area
+33740	metropolitan	Monroe, LA Metro Area
+33780	metropolitan	Monroe, MI Metro Area
+33860	metropolitan	Montgomery, AL Metro Area
+33900	micropolitan	Monticello, IN Micro Area
+33910	micropolitan	Monticello, NY Micro Area
+33940	micropolitan	Montrose, CO Micro Area
+33980	micropolitan	Morehead City, NC Micro Area
+34020	micropolitan	Morgan City, LA Micro Area
+34060	metropolitan	Morgantown, WV Metro Area
+34100	metropolitan	Morristown, TN Metro Area
+34140	micropolitan	Moscow, ID Micro Area
+34180	micropolitan	Moses Lake, WA Micro Area
+34220	micropolitan	Moultrie, GA Micro Area
+34260	micropolitan	Mountain Home, AR Micro Area
+34300	micropolitan	Mountain Home, ID Micro Area
+34340	micropolitan	Mount Airy, NC Micro Area
+34380	micropolitan	Mount Pleasant, MI Micro Area
+34420	micropolitan	Mount Pleasant, TX Micro Area
+34460	micropolitan	Mount Sterling, KY Micro Area
+34500	micropolitan	Mount Vernon, IL Micro Area
+34540	micropolitan	Mount Vernon, OH Micro Area
+34580	metropolitan	Mount Vernon-Anacortes, WA Metro Area
+34620	metropolitan	Muncie, IN Metro Area
+34660	micropolitan	Murray, KY Micro Area
+34680	micropolitan	Murrells Inlet, SC Micro Area
+34700	micropolitan	Muscatine, IA Micro Area
+34740	metropolitan	Muskegon-Norton Shores, MI Metro Area
+34780	micropolitan	Muskogee, OK Micro Area
+34820	metropolitan	Myrtle Beach-Conway-North Myrtle Beach, SC Metro Area
+34860	micropolitan	Nacogdoches, TX Micro Area
+34880	micropolitan	Nantucket, MA Micro Area
+34900	metropolitan	Napa, CA Metro Area
+34940	metropolitan	Naples-Marco Island, FL Metro Area
+34980	metropolitan	Nashville-Davidson--Murfreesboro--Franklin, TN Metro Area
+35020	micropolitan	Natchez, MS-LA Micro Area
+35060	micropolitan	Natchitoches, LA Micro Area
+35100	micropolitan	New Bern, NC Micro Area
+35140	micropolitan	Newberry, SC Micro Area
+35220	micropolitan	New Castle, IN Micro Area
+35300	metropolitan	New Haven, CT Metro Area
+35340	micropolitan	New Iberia, LA Micro Area
+35380	metropolitan	New Orleans-Metairie, LA Metro Area
+35420	micropolitan	New Philadelphia-Dover, OH Micro Area
+35440	micropolitan	Newport, OR Micro Area
+35460	micropolitan	Newport, TN Micro Area
+35580	micropolitan	New Ulm, MN Micro Area
+35620	metropolitan	New York-Newark-Jersey City, NY-NJ Metro Area
+35660	metropolitan	Niles, MI Metro Area
+35700	micropolitan	Nogales, AZ Micro Area
+35740	micropolitan	Norfolk, NE Micro Area
+35820	micropolitan	North Platte, NE Micro Area
+35840	metropolitan	North Port-Bradenton-Sarasota, FL Metro Area
+35900	micropolitan	North Wilkesboro, NC Micro Area
+35940	micropolitan	Norwalk, OH Micro Area
+35980	metropolitan	Norwich-New London-Willimantic, CT Metro Area
+36020	micropolitan	Oak Harbor, WA Micro Area
+36100	metropolitan	Ocala, FL Metro Area
+36180	micropolitan	Ocean Pines, MD Micro Area
+36220	metropolitan	Odessa, TX Metro Area
+36260	metropolitan	Ogden, UT Metro Area
+36340	micropolitan	Oil City, PA Micro Area
+36380	micropolitan	Okeechobee, FL Micro Area
+36420	metropolitan	Oklahoma City, OK Metro Area
+36460	micropolitan	Olean, NY Micro Area
+36500	metropolitan	Olympia-Lacey-Tumwater, WA Metro Area
+36540	metropolitan	Omaha, NE-IA Metro Area
+36580	micropolitan	Oneonta, NY Micro Area
+36620	micropolitan	Ontario, OR-ID Micro Area
+36660	micropolitan	Opelousas, LA Micro Area
+36700	micropolitan	Orangeburg, SC Micro Area
+36740	metropolitan	Orlando-Kissimmee-Sanford, FL Metro Area
+36780	metropolitan	Oshkosh-Neenah, WI Metro Area
+36820	micropolitan	Oskaloosa, IA Micro Area
+36830	micropolitan	Othello, WA Micro Area
+36837	micropolitan	Ottawa, IL Micro Area
+36840	micropolitan	Ottawa, KS Micro Area
+36900	micropolitan	Ottumwa, IA Micro Area
+36940	micropolitan	Owatonna, MN Micro Area
+36980	metropolitan	Owensboro, KY Metro Area
+37020	micropolitan	Owosso, MI Micro Area
+37060	micropolitan	Oxford, MS Micro Area
+37100	metropolitan	Oxnard-Thousand Oaks-Ventura, CA Metro Area
+37120	micropolitan	Ozark, AL Micro Area
+37140	metropolitan	Paducah, KY-IL Metro Area
+37220	micropolitan	Pahrump, NV Micro Area
+37260	micropolitan	Palatka, FL Micro Area
+37300	micropolitan	Palestine, TX Micro Area
+37340	metropolitan	Palm Bay-Melbourne-Titusville, FL Metro Area
+37420	micropolitan	Pampa, TX Micro Area
+37460	metropolitan	Panama City-Panama City Beach, FL Metro Area
+37500	micropolitan	Paragould, AR Micro Area
+37540	micropolitan	Paris, TN Micro Area
+37580	micropolitan	Paris, TX Micro Area
+37620	metropolitan	Parkersburg-Vienna, WV Metro Area
+37740	micropolitan	Payson, AZ Micro Area
+37800	micropolitan	Pella, IA Micro Area
+37860	metropolitan	Pensacola-Ferry Pass-Brent, FL Metro Area
+37900	metropolitan	Peoria, IL Metro Area
+37940	micropolitan	Peru, IN Micro Area
+37950	micropolitan	Petoskey, MI Micro Area
+37980	metropolitan	Philadelphia-Camden-Wilmington, PA-NJ-DE-MD Metro Area
+38060	metropolitan	Phoenix-Mesa-Chandler, AZ Metro Area
+38100	micropolitan	Picayune, MS Micro Area
+38180	micropolitan	Pierre, SD Micro Area
+38210	micropolitan	Pikeville, KY Micro Area
+38220	micropolitan	Pine Bluff, AR Micro Area
+38240	metropolitan	Pinehurst-Southern Pines, NC Metro Area
+38260	micropolitan	Pittsburg, KS Micro Area
+38300	metropolitan	Pittsburgh, PA Metro Area
+38340	metropolitan	Pittsfield, MA Metro Area
+38380	micropolitan	Plainview, TX Micro Area
+38420	micropolitan	Platteville, WI Micro Area
+38460	micropolitan	Plattsburgh, NY Micro Area
+38500	micropolitan	Plymouth, IN Micro Area
+38540	metropolitan	Pocatello, ID Metro Area
+38620	micropolitan	Ponca City, OK Micro Area
+38660	metropolitan	Ponce, PR Metro Area
+38700	micropolitan	Pontiac, IL Micro Area
+38740	micropolitan	Poplar Bluff, MO Micro Area
+38820	micropolitan	Port Angeles, WA Micro Area
+38860	metropolitan	Portland-South Portland, ME Metro Area
+38900	metropolitan	Portland-Vancouver-Hillsboro, OR-WA Metro Area
+38920	micropolitan	Port Lavaca, TX Micro Area
+38940	metropolitan	Port St. Lucie, FL Metro Area
+39020	micropolitan	Portsmouth, OH Micro Area
+39040	micropolitan	Port Townsend, WA Micro Area
+39060	micropolitan	Pottsville, PA Micro Area
+39150	metropolitan	Prescott Valley-Prescott, AZ Metro Area
+39220	micropolitan	Price, UT Micro Area
+39300	metropolitan	Providence-Warwick, RI-MA Metro Area
+39340	metropolitan	Provo-Orem-Lehi, UT Metro Area
+39380	metropolitan	Pueblo, CO Metro Area
+39420	micropolitan	Pullman, WA Micro Area
+39460	metropolitan	Punta Gorda, FL Metro Area
+39480	micropolitan	Putnam, CT Micro Area
+39500	micropolitan	Quincy, IL-MO Micro Area
+39540	metropolitan	Racine-Mount Pleasant, WI Metro Area
+39580	metropolitan	Raleigh-Cary, NC Metro Area
+39660	metropolitan	Rapid City, SD Metro Area
+39700	micropolitan	Raymondville, TX Micro Area
+39740	metropolitan	Reading, PA Metro Area
+39780	micropolitan	Red Bluff, CA Micro Area
+39820	metropolitan	Redding, CA Metro Area
+39860	micropolitan	Red Wing, MN Micro Area
+39900	metropolitan	Reno, NV Metro Area
+39940	micropolitan	Rexburg, ID Micro Area
+39960	micropolitan	Rice Lake, WI Micro Area
+39980	micropolitan	Richmond, IN Micro Area
+40060	metropolitan	Richmond, VA Metro Area
+40080	micropolitan	Richmond-Berea, KY Micro Area
+40090	micropolitan	Rifle, CO Micro Area
+40100	micropolitan	Rio Grande City-Roma, TX Micro Area
+40140	metropolitan	Riverside-San Bernardino-Ontario, CA Metro Area
+40180	micropolitan	Riverton, WY Micro Area
+40220	metropolitan	Roanoke, VA Metro Area
+40260	micropolitan	Roanoke Rapids, NC Micro Area
+40300	micropolitan	Rochelle, IL Micro Area
+40340	metropolitan	Rochester, MN Metro Area
+40380	metropolitan	Rochester, NY Metro Area
+40420	metropolitan	Rockford, IL Metro Area
+40460	micropolitan	Rockingham, NC Micro Area
+40540	micropolitan	Rock Springs, WY Micro Area
+40580	metropolitan	Rocky Mount, NC Metro Area
+40620	micropolitan	Rolla, MO Micro Area
+40660	metropolitan	Rome, GA Metro Area
+40700	micropolitan	Roseburg, OR Micro Area
+40740	micropolitan	Roswell, NM Micro Area
+40760	micropolitan	Ruidoso, NM Micro Area
+40770	micropolitan	Russellville, AL Micro Area
+40780	micropolitan	Russellville, AR Micro Area
+40820	micropolitan	Ruston, LA Micro Area
+40860	micropolitan	Rutland, VT Micro Area
+40900	metropolitan	Sacramento-Roseville-Folsom, CA Metro Area
+40940	micropolitan	Safford, AZ Micro Area
+40980	metropolitan	Saginaw, MI Metro Area
+41060	metropolitan	St. Cloud, MN Metro Area
+41100	metropolitan	St. George, UT Metro Area
+41140	metropolitan	St. Joseph, MO-KS Metro Area
+41180	metropolitan	St. Louis, MO-IL Metro Area
+41260	micropolitan	St. Marys, PA Micro Area
+41400	micropolitan	Salem, OH Micro Area
+41420	metropolitan	Salem, OR Metro Area
+41460	micropolitan	Salina, KS Micro Area
+41500	metropolitan	Salinas, CA Metro Area
+41540	metropolitan	Salisbury, MD Metro Area
+41620	metropolitan	Salt Lake City-Murray, UT Metro Area
+41660	metropolitan	San Angelo, TX Metro Area
+41700	metropolitan	San Antonio-New Braunfels, TX Metro Area
+41740	metropolitan	San Diego-Chula Vista-Carlsbad, CA Metro Area
+41760	micropolitan	Sandpoint, ID Micro Area
+41780	metropolitan	Sandusky, OH Metro Area
+41820	micropolitan	Sanford, NC Micro Area
+41860	metropolitan	San Francisco-Oakland-Fremont, CA Metro Area
+41940	metropolitan	San Jose-Sunnyvale-Santa Clara, CA Metro Area
+41980	metropolitan	San Juan-Bayamón-Caguas, PR Metro Area
+42020	metropolitan	San Luis Obispo-Paso Robles, CA Metro Area
+42100	metropolitan	Santa Cruz-Watsonville, CA Metro Area
+42140	metropolitan	Santa Fe, NM Metro Area
+42200	metropolitan	Santa Maria-Santa Barbara, CA Metro Area
+42220	metropolitan	Santa Rosa-Petaluma, CA Metro Area
+42300	micropolitan	Sault Ste. Marie, MI Micro Area
+42340	metropolitan	Savannah, GA Metro Area
+42380	micropolitan	Sayre, PA Micro Area
+42420	micropolitan	Scottsbluff, NE Micro Area
+42460	micropolitan	Scottsboro, AL Micro Area
+42540	metropolitan	Scranton--Wilkes-Barre, PA Metro Area
+42580	micropolitan	Seaford, DE Micro Area
+42620	micropolitan	Searcy, AR Micro Area
+42660	metropolitan	Seattle-Tacoma-Bellevue, WA Metro Area
+42680	metropolitan	Sebastian-Vero Beach-West Vero Corridor, FL Metro Area
+42700	metropolitan	Sebring, FL Metro Area
+42740	micropolitan	Sedalia, MO Micro Area
+42780	micropolitan	Selinsgrove, PA Micro Area
+42820	micropolitan	Selma, AL Micro Area
+42860	micropolitan	Seneca, SC Micro Area
+42900	micropolitan	Seneca Falls, NY Micro Area
+42940	micropolitan	Sevierville, TN Micro Area
+42980	micropolitan	Seymour, IN Micro Area
+43020	micropolitan	Shawano, WI Micro Area
+43060	micropolitan	Shawnee, OK Micro Area
+43100	metropolitan	Sheboygan, WI Metro Area
+43140	micropolitan	Shelby-Kings Mountain, NC Micro Area
+43180	micropolitan	Shelbyville, TN Micro Area
+43220	micropolitan	Shelton, WA Micro Area
+43260	micropolitan	Sheridan, WY Micro Area
+43300	metropolitan	Sherman-Denison, TX Metro Area
+43320	micropolitan	Show Low, AZ Micro Area
+43340	metropolitan	Shreveport-Bossier City, LA Metro Area
+43380	micropolitan	Sidney, OH Micro Area
+43420	metropolitan	Sierra Vista-Douglas, AZ Metro Area
+43460	micropolitan	Sikeston, MO Micro Area
+43500	micropolitan	Silver City, NM Micro Area
+43580	metropolitan	Sioux City, IA-NE-SD Metro Area
+43620	metropolitan	Sioux Falls, SD-MN Metro Area
+43640	metropolitan	Slidell-Mandeville-Covington, LA Metro Area
+43660	micropolitan	Snyder, TX Micro Area
+43700	micropolitan	Somerset, KY Micro Area
+43740	micropolitan	Somerset, PA Micro Area
+43760	micropolitan	Sonora, CA Micro Area
+43780	metropolitan	South Bend-Mishawaka, IN-MI Metro Area
+43890	micropolitan	Sparta, WI Micro Area
+43900	metropolitan	Spartanburg, SC Metro Area
+43940	micropolitan	Spearfish, SD Micro Area
+43980	micropolitan	Spencer, IA Micro Area
+44020	micropolitan	Spirit Lake, IA Micro Area
+44060	metropolitan	Spokane-Spokane Valley, WA Metro Area
+44100	metropolitan	Springfield, IL Metro Area
+44140	metropolitan	Springfield, MA Metro Area
+44180	metropolitan	Springfield, MO Metro Area
+44220	metropolitan	Springfield, OH Metro Area
+44260	micropolitan	Starkville, MS Micro Area
+44300	metropolitan	State College, PA Metro Area
+44340	micropolitan	Statesboro, GA Micro Area
+44420	metropolitan	Staunton-Stuarts Draft, VA Metro Area
+44460	micropolitan	Steamboat Springs, CO Micro Area
+44500	micropolitan	Stephenville, TX Micro Area
+44540	micropolitan	Sterling, CO Micro Area
+44580	micropolitan	Sterling, IL Micro Area
+44620	micropolitan	Stevens Point-Plover, WI Micro Area
+44660	micropolitan	Stillwater, OK Micro Area
+44700	metropolitan	Stockton-Lodi, CA Metro Area
+44740	micropolitan	Storm Lake, IA Micro Area
+44780	micropolitan	Sturgis, MI Micro Area
+44860	micropolitan	Sulphur Springs, TX Micro Area
+44900	micropolitan	Summerville, GA Micro Area
+44940	metropolitan	Sumter, SC Metro Area
+44980	micropolitan	Sunbury, PA Micro Area
+45000	micropolitan	Susanville, CA Micro Area
+45020	micropolitan	Sweetwater, TX Micro Area
+45060	metropolitan	Syracuse, NY Metro Area
+45140	micropolitan	Tahlequah, OK Micro Area
+45180	micropolitan	Talladega-Sylacauga, AL Micro Area
+45220	metropolitan	Tallahassee, FL Metro Area
+45300	metropolitan	Tampa-St. Petersburg-Clearwater, FL Metro Area
+45340	micropolitan	Taos, NM Micro Area
+45380	micropolitan	Taylorville, IL Micro Area
+45460	metropolitan	Terre Haute, IN Metro Area
+45500	metropolitan	Texarkana, TX-AR Metro Area
+45520	micropolitan	The Dalles, OR Micro Area
+45580	micropolitan	Thomaston, GA Micro Area
+45620	micropolitan	Thomasville, GA Micro Area
+45660	micropolitan	Tiffin, OH Micro Area
+45700	micropolitan	Tifton, GA Micro Area
+45740	micropolitan	Toccoa, GA Micro Area
+45780	metropolitan	Toledo, OH Metro Area
+45820	metropolitan	Topeka, KS Metro Area
+45860	micropolitan	Torrington, CT Micro Area
+45880	micropolitan	Town of Pecos, TX Micro Area
+45900	metropolitan	Traverse City, MI Metro Area
+45940	metropolitan	Trenton-Princeton, NJ Metro Area
+45980	micropolitan	Troy, AL Micro Area
+46020	micropolitan	Truckee-Grass Valley, CA Micro Area
+46060	metropolitan	Tucson, AZ Metro Area
+46100	micropolitan	Tullahoma-Manchester, TN Micro Area
+46140	metropolitan	Tulsa, OK Metro Area
+46180	micropolitan	Tupelo, MS Micro Area
+46220	metropolitan	Tuscaloosa, AL Metro Area
+46300	metropolitan	Twin Falls, ID Metro Area
+46340	metropolitan	Tyler, TX Metro Area
+46380	micropolitan	Ukiah, CA Micro Area
+46460	micropolitan	Union City, TN Micro Area
+46500	micropolitan	Urbana, OH Micro Area
+46520	metropolitan	Urban Honolulu, HI Metro Area
+46540	metropolitan	Utica-Rome, NY Metro Area
+46580	micropolitan	Utuado, PR Micro Area
+46620	micropolitan	Uvalde, TX Micro Area
+46660	metropolitan	Valdosta, GA Metro Area
+46700	metropolitan	Vallejo, CA Metro Area
+46780	micropolitan	Van Wert, OH Micro Area
+46820	micropolitan	Vermillion, SD Micro Area
+46860	micropolitan	Vernal, UT Micro Area
+46900	micropolitan	Vernon, TX Micro Area
+46980	micropolitan	Vicksburg, MS Micro Area
+47020	metropolitan	Victoria, TX Metro Area
+47080	micropolitan	Vidalia, GA Micro Area
+47180	micropolitan	Vincennes, IN Micro Area
+47220	metropolitan	Vineland, NJ Metro Area
+47240	micropolitan	Vineyard Haven, MA Micro Area
+47260	metropolitan	Virginia Beach-Chesapeake-Norfolk, VA-NC Metro Area
+47300	metropolitan	Visalia, CA Metro Area
+47340	micropolitan	Wabash, IN Micro Area
+47380	metropolitan	Waco, TX Metro Area
+47420	micropolitan	Wahpeton, ND-MN Micro Area
+47460	metropolitan	Walla Walla, WA Metro Area
+47540	micropolitan	Wapakoneta, OH Micro Area
+47580	metropolitan	Warner Robins, GA Metro Area
+47620	micropolitan	Warren, PA Micro Area
+47660	micropolitan	Warrensburg, MO Micro Area
+47700	micropolitan	Warsaw, IN Micro Area
+47780	micropolitan	Washington, IN Micro Area
+47820	micropolitan	Washington, NC Micro Area
+47900	metropolitan	Washington-Arlington-Alexandria, DC-VA-MD-WV Metro Area
+47920	micropolitan	Washington Court House, OH Micro Area
+47930	metropolitan	Waterbury-Shelton, CT Metro Area
+47940	metropolitan	Waterloo-Cedar Falls, IA Metro Area
+47980	micropolitan	Watertown, SD Micro Area
+48020	micropolitan	Watertown-Fort Atkinson, WI Micro Area
+48060	metropolitan	Watertown-Fort Drum, NY Metro Area
+48140	metropolitan	Wausau, WI Metro Area
+48180	micropolitan	Waycross, GA Micro Area
+48200	micropolitan	Waynesville, NC Micro Area
+48220	micropolitan	Weatherford, OK Micro Area
+48260	metropolitan	Weirton-Steubenville, WV-OH Metro Area
+48300	metropolitan	Wenatchee-East Wenatchee, WA Metro Area
+48460	micropolitan	West Plains, MO Micro Area
+48540	metropolitan	Wheeling, WV-OH Metro Area
+48580	micropolitan	Whitewater-Elkhorn, WI Micro Area
+48620	metropolitan	Wichita, KS Metro Area
+48660	metropolitan	Wichita Falls, TX Metro Area
+48680	metropolitan	Wildwood-The Villages, FL Metro Area
+48700	metropolitan	Williamsport, PA Metro Area
+48780	micropolitan	Williston, ND Micro Area
+48820	micropolitan	Willmar, MN Micro Area
+48900	metropolitan	Wilmington, NC Metro Area
+48940	micropolitan	Wilmington, OH Micro Area
+48980	micropolitan	Wilson, NC Micro Area
+49010	micropolitan	Winchester, TN Micro Area
+49020	metropolitan	Winchester, VA-WV Metro Area
+49080	micropolitan	Winnemucca, NV Micro Area
+49100	micropolitan	Winona, MN Micro Area
+49180	metropolitan	Winston-Salem, NC Metro Area
+49220	micropolitan	Wisconsin Rapids-Marshfield, WI Micro Area
+49260	micropolitan	Woodward, OK Micro Area
+49300	micropolitan	Wooster, OH Micro Area
+49340	metropolitan	Worcester, MA Metro Area
+49380	micropolitan	Worthington, MN Micro Area
+49420	metropolitan	Yakima, WA Metro Area
+49460	micropolitan	Yankton, SD Micro Area
+49620	metropolitan	York-Hanover, PA Metro Area
+49660	metropolitan	Youngstown-Warren, OH Metro Area
+49700	metropolitan	Yuba City, CA Metro Area
+49740	metropolitan	Yuma, AZ Metro Area
+49780	micropolitan	Zanesville, OH Micro Area
+49820	micropolitan	Zapata, TX Micro Area
