@@ -7,6 +7,10 @@
 !us_maps/
 !us_maps/__init__.py
 !us_maps/api.py
+!us_maps/assignment.py
+!us_maps/assignment_changes.py
+!us_maps/assignment-baselines.json
+!us_maps/verify.py
 !us_maps/catalogue.py
 !us_maps/cbsa-2026.json
 !us_maps/cbsa-2026.tsv

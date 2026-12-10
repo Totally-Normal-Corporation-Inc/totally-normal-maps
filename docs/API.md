@@ -1,6 +1,6 @@
 # HTTP API v1
 
-For the US service mounted under `/us`, see [search US places and metro areas](US_NATIONAL_DATASET.md#search-places-and-metro-areas).
+For the US service mounted under `/us`, see [place and metro search](US_NATIONAL_DATASET.md#search-places-and-metro-areas) and [offline assignments and batch verification](US_NATIONAL_DATASET.md#verify-or-export-state-and-place-assignments).
 
 The API is read-only and serves one immutable dataset per process. In production,
 all geography endpoints require an API key, sent as `Authorization: Bearer <key>`.

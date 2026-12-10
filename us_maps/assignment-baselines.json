@@ -1,0 +1,556 @@
+[
+  {
+    "sha256": "dc61ebe0d4e18077c314dc59e4a45b9084a2cd41b93111e4490ac666adae804f",
+    "rule_revision": "us-state-place.v1",
+    "states": {
+      "us-state-11": {
+        "shape_sha256": "08f76db134005ef656338f2eafe92e01d1e979ebb8a83c5e4a38481b322729f6",
+        "bounds": [
+          -77.119759,
+          38.791645,
+          -76.909393,
+          38.995845
+        ],
+        "inventory_sha256": "30d97985c1a59fd210537d48412d3801751dcc503fb64bb4180d31a9e9817a72"
+      },
+      "us-state-24": {
+        "shape_sha256": "6bb5cbc55b802fe82162e581a34bcb28251e1b6f357705e868c9548f2d43a399",
+        "bounds": [
+          -79.487651,
+          37.886605,
+          -74.986282,
+          39.723037
+        ],
+        "inventory_sha256": "ea29ce5867115b750d146374c3510bfcc5cd5d9bf1216e6ce151ff0bc578c710"
+      },
+      "us-state-51": {
+        "shape_sha256": "0cba2f1f5d9bc8ecfb7d5b16fb4417735ef7dacb5180334f019b7472c425c365",
+        "bounds": [
+          -83.675395,
+          36.540852,
+          -75.166435,
+          39.466012
+        ],
+        "inventory_sha256": "2381962211f30c7978299a9cb51bcb756e1dd4b37285017650c33eaf11ff20af"
+      }
+    },
+    "inventory_sha256": "512e5914b45221e9c6391c37460e9743dc0db904f30a46f4a2cee0ce27376075"
+  },
+  {
+    "sha256": "700096714fea1695e4c2ddb0c5582b4fcedb2f59f3ba4a5dd2318f8e7931768c",
+    "rule_revision": "us-state-place.v1",
+    "states": {
+      "us-state-01": {
+        "shape_sha256": "a9901d83a5e51ccf1ae3758cb9324ad8a91bbef27a8b33e66778335d99ed01d0",
+        "bounds": [
+          -88.473227,
+          30.144425,
+          -84.888246,
+          35.008028
+        ],
+        "inventory_sha256": "e2f7a63f04bee6cd003f06eb69d043219ad89d253483f4799c169270a21d0aae"
+      },
+      "us-state-02": {
+        "shape_sha256": "a7761d0edc1837d142c1449ce45670aee8c39e27ef08616f7bf783db2a364505",
+        "bounds": [
+          -179.23108638455517,
+          51.17510053662,
+          179.85968107125612,
+          71.439786
+        ],
+        "inventory_sha256": "35076d7cac178377856002d041d442d2b1e35a0a28421646a9a6332580b98955"
+      },
+      "us-state-04": {
+        "shape_sha256": "389f6f96ef24e0343019255acf0658c00fc4e3c5b645de283994568bac9178bc",
+        "bounds": [
+          -114.8163,
+          31.332342,
+          -109.045172,
+          37.003725
+        ],
+        "inventory_sha256": "fd5d47bcaf5e24e6ca2d6101642797e10a6a4eb90a380cc0461611d1e54eb400"
+      },
+      "us-state-05": {
+        "shape_sha256": "e12968b58b2efb2fd84826e7d1c4932316120a6d3f3d69bd529d78e65ebb8af4",
+        "bounds": [
+          -94.617859,
+          33.004282,
+          -89.640997,
+          36.499749
+        ],
+        "inventory_sha256": "74bd6f4a6f94b44676e124f22e155816dba8017694416e559db8eabd9c274cfb"
+      },
+      "us-state-06": {
+        "shape_sha256": "159d3f992864ed9a369fb1f271447f4eb85791958b1fe052b95ded12d7a2565d",
+        "bounds": [
+          -124.482003,
+          32.529508,
+          -114.131211,
+          42.009503
+        ],
+        "inventory_sha256": "b737126549ca14e427f41b9f84db8d9faded3cad299aa11210905422cc880bb6"
+      },
+      "us-state-08": {
+        "shape_sha256": "80e24a71e4e8ed877c6d54a69974951a7f3d4609018eb209a1243c726f0c8d0b",
+        "bounds": [
+          -109.060204,
+          36.992449,
+          -102.041522,
+          41.003444
+        ],
+        "inventory_sha256": "4aa030018d60c758aa2a8a2e0fdbef72ba32595bfc0b98f3b70ec49e8aa34ebc"
+      },
+      "us-state-09": {
+        "shape_sha256": "c1b2d989d641e9f986cf6fb328fa83305408257e8b615e678a5da6494fabbb31",
+        "bounds": [
+          -73.727775,
+          40.950943,
+          -71.787239,
+          42.050511
+        ],
+        "inventory_sha256": "d84b6515feb1842ec82e003f0bb6a8217ee4ac0d9aeaa93de89081d082919561"
+      },
+      "us-state-10": {
+        "shape_sha256": "dc9894ca9edc186f0f5bd2ae1b9ab7b1455b4908cfdc8546b159f6046d3ef751",
+        "bounds": [
+          -75.789023,
+          38.451132,
+          -74.984165,
+          39.839516
+        ],
+        "inventory_sha256": "c07cf299077f9bd2dec123ff52457ffe3ca847d09291fd545203ff3d0aa69777"
+      },
+      "us-state-11": {
+        "shape_sha256": "08f76db134005ef656338f2eafe92e01d1e979ebb8a83c5e4a38481b322729f6",
+        "bounds": [
+          -77.119759,
+          38.791645,
+          -76.909393,
+          38.995845
+        ],
+        "inventory_sha256": "30d97985c1a59fd210537d48412d3801751dcc503fb64bb4180d31a9e9817a72"
+      },
+      "us-state-12": {
+        "shape_sha256": "2ef879052e5fe956d196e74785609c05d64af0074d0bfa46734ae994a1b51964",
+        "bounds": [
+          -87.634896,
+          24.396308,
+          -79.974306,
+          31.000968
+        ],
+        "inventory_sha256": "03b280abd89d673807620d73b9abd689c1a643aa8e7c05fe397916185e98c847"
+      },
+      "us-state-13": {
+        "shape_sha256": "6ca98a7725f3170565491d84475776cead3b3328a19d350138c430596697f1a0",
+        "bounds": [
+          -85.605165,
+          30.355757,
+          -80.78296,
+          35.001303
+        ],
+        "inventory_sha256": "617081af7c9611abf82cc5c7bf4fe127ee3bb2d449ad27450bb97319799bab8f"
+      },
+      "us-state-15": {
+        "shape_sha256": "1fd7af8ff1205943ae944829b7b4d7c3113833657a77b4bfdcfc549318de9bc3",
+        "bounds": [
+          -178.4436029253131,
+          18.865455315567065,
+          -154.75579655415896,
+          28.517265501672615
+        ],
+        "inventory_sha256": "17cb481fc38d3973bf8d6a3afbd039f6c2aba1f478c9a573367ceebb12b2bd70"
+      },
+      "us-state-16": {
+        "shape_sha256": "69233fcaed64d7e84e5c5b2e9a0a859e60fa961de4af22624cc2f2fb6cd46eda",
+        "bounds": [
+          -117.243027,
+          41.988182,
+          -111.043495,
+          49.000846
+        ],
+        "inventory_sha256": "c2b8aeedb235860e87f36e41e53e4f38da84a505bd7ef540320df44c5317c971"
+      },
+      "us-state-17": {
+        "shape_sha256": "a445bdf3543efa17cccde1017b27d7cbef8b70110d7a2877b8907c827c14b5de",
+        "bounds": [
+          -91.513079,
+          36.970298,
+          -87.019935,
+          42.508481
+        ],
+        "inventory_sha256": "f82103d3648ddbbc0bb7a268b45fbf5f53fcc19d81387f516badffd25d890f90"
+      },
+      "us-state-18": {
+        "shape_sha256": "7b97fc2bf7facee88b4f36037ddf2a12287a0885988de59b55032a1ae02268f4",
+        "bounds": [
+          -88.097892,
+          37.771672,
+          -84.784535,
+          41.761368
+        ],
+        "inventory_sha256": "ad2f0a3ab3be31d5c472cd6919c256f17ace709c7e34b8e71aa54e273a818d63"
+      },
+      "us-state-19": {
+        "shape_sha256": "032ae8ca7fa43c1b30119d479369afa5d80f194283b64eead9a4ac8b4b8896ba",
+        "bounds": [
+          -96.639485,
+          40.37544,
+          -90.140061,
+          43.501196
+        ],
+        "inventory_sha256": "080365c67200d6536d749617b14fee114f30ee5b9f95b39da1f80ee16176586f"
+      },
+      "us-state-20": {
+        "shape_sha256": "805e0cff09f3403d44dfffc3d9fee7d496e78da6ba15eb195072e370229106e7",
+        "bounds": [
+          -102.051769,
+          36.993016,
+          -94.588387,
+          40.003166
+        ],
+        "inventory_sha256": "69344fb3decabba5e79017151bed697005a5aad70855845c1a4b30eb2e38fb32"
+      },
+      "us-state-21": {
+        "shape_sha256": "4d77f61708cdd86ac8d56a245c8d5ba3bfb3158c845421496cf896b16c5bb232",
+        "bounds": [
+          -89.571203,
+          36.497058,
+          -81.964788,
+          39.147732
+        ],
+        "inventory_sha256": "7f6ff0bb55b40a98185c60345aafe179cf73ac44d8cd51360cec3f0561ee51df"
+      },
+      "us-state-22": {
+        "shape_sha256": "d32f2480a02d3d701253fc1b1ca0932a6fe8fd18a8601b8450817792815ef6a1",
+        "bounds": [
+          -94.043352,
+          28.855127,
+          -88.758388,
+          33.01962
+        ],
+        "inventory_sha256": "84ca0c528df8b8ac9cca47e2501904e0efdcc8a40db8dd3f8be439b411a2397b"
+      },
+      "us-state-23": {
+        "shape_sha256": "53e346083079c8af8513b07d164e5622f3bc2e5f696436eb2f2ae556c113e736",
+        "bounds": [
+          -71.083928,
+          42.917126,
+          -66.885444,
+          47.459833
+        ],
+        "inventory_sha256": "5d7b5d9ab5c4c17d514ab002f3af170d05f9198182df4cdafdf72ebe96c78a9c"
+      },
+      "us-state-24": {
+        "shape_sha256": "6bb5cbc55b802fe82162e581a34bcb28251e1b6f357705e868c9548f2d43a399",
+        "bounds": [
+          -79.487651,
+          37.886605,
+          -74.986282,
+          39.723037
+        ],
+        "inventory_sha256": "ea29ce5867115b750d146374c3510bfcc5cd5d9bf1216e6ce151ff0bc578c710"
+      },
+      "us-state-25": {
+        "shape_sha256": "2bef215ac56ab9b543021d991e694ebb7a225440fcee99bf108264adc32fcb03",
+        "bounds": [
+          -73.50821,
+          41.187053,
+          -69.858861,
+          42.886778
+        ],
+        "inventory_sha256": "b9b3fe7467a5d245f6fcaf2c5b10fe969445ff5b82bd9b430f8b1ff75edc7cbb"
+      },
+      "us-state-26": {
+        "shape_sha256": "c985324c84febc37a99e6d7b13707e9a701d61ce921933c9c0a429be7372204f",
+        "bounds": [
+          -90.418392,
+          41.696118,
+          -82.122971,
+          48.306063
+        ],
+        "inventory_sha256": "5c4de3ab13ea757114194769c201cc2ee16869193a04fc4656d0f032d8e58b36"
+      },
+      "us-state-27": {
+        "shape_sha256": "d077f65cea1b1adba59618aa05fb9468acb850ef66a46c09b4d5ccfc3fea6f16",
+        "bounds": [
+          -97.239093,
+          43.499361,
+          -89.483385,
+          49.384479
+        ],
+        "inventory_sha256": "15884eeb5e995a3e7243e8115577167782d77aea6de78502d4411057d4bff730"
+      },
+      "us-state-28": {
+        "shape_sha256": "5a92ee100ee12e3c2bb68e0a4c84d76750bba928dc0b1a009ff7e69544d73be0",
+        "bounds": [
+          -91.655009,
+          30.139845,
+          -88.097888,
+          34.996099
+        ],
+        "inventory_sha256": "788430c852834e07a03447be56fac4cb6416e2112a1b6e3b69583a67ae1c69ae"
+      },
+      "us-state-29": {
+        "shape_sha256": "4fa5b54d503b23dace6719550757c10cef92851908a296502b06a5277cdbf025",
+        "bounds": [
+          -95.774704,
+          35.995685,
+          -89.098968,
+          40.61364
+        ],
+        "inventory_sha256": "a8003419536511cea2fa37775f64f9f7eeeb5b620d534257ccc0ada9c28b07db"
+      },
+      "us-state-30": {
+        "shape_sha256": "0c1a441f2fa0d509ac365dc9dea9bede05fe71b72b064a5d4d38094edd737280",
+        "bounds": [
+          -116.049153,
+          44.357915,
+          -104.039694,
+          49.001109
+        ],
+        "inventory_sha256": "dd2a93207e16a84aa77ee1a0d31fecf3578bb830a5708da2782e337a8fd5bfc0"
+      },
+      "us-state-31": {
+        "shape_sha256": "61aa0e1e749c8951c98579cbb38f6198b806f16003fde6db657b3c367c155f62",
+        "bounds": [
+          -104.053514,
+          39.999932,
+          -95.30829,
+          43.001707
+        ],
+        "inventory_sha256": "121e8167e7237dd49eb66cf33b855e2c5c626aa93aefbc0a48899bf32e84eb04"
+      },
+      "us-state-32": {
+        "shape_sha256": "50d949a87f04834cd39aeef126e752a84f0db3ac6c886adb1e9bd0aa12496e4a",
+        "bounds": [
+          -120.006473,
+          35.001857,
+          -114.039461,
+          42.001842
+        ],
+        "inventory_sha256": "336e12e30068088893da95a770756308e857188fff7b925f0e7d6df591185652"
+      },
+      "us-state-33": {
+        "shape_sha256": "4541c4e83631b6288c564cd8dfe2d5b3c4ab96c0e84120d92e401f3449fe0171",
+        "bounds": [
+          -72.557124,
+          42.697042,
+          -70.575094,
+          45.305778
+        ],
+        "inventory_sha256": "97ce9ad5059b0fd06960be1503953b42db48f27b583cf2ae789dee6fba507195"
+      },
+      "us-state-34": {
+        "shape_sha256": "f46c02c00314b25d9d4514e4bdc15db81908c496710f9894511c9701cec18e61",
+        "bounds": [
+          -75.563586,
+          38.788657,
+          -73.88506,
+          41.357607
+        ],
+        "inventory_sha256": "bf31c52e5514569365a012aae084012cecac63d9aabd180bbf3a652756d77808"
+      },
+      "us-state-35": {
+        "shape_sha256": "012e8a17244043afdb6bc58d076d21034588f30500d10bedf4adec3f229d09f6",
+        "bounds": [
+          -109.050431,
+          31.33216,
+          -103.002043,
+          37.000233
+        ],
+        "inventory_sha256": "129034fb39b0ab3ea5daf4986481819f8f0d48278fb5f6cbdc879141f6c3d19d"
+      },
+      "us-state-36": {
+        "shape_sha256": "e982db2929d09d102e1a65db0926b7f1302a380cbc6ce70f0a849f2b5c156663",
+        "bounds": [
+          -79.76259,
+          40.476578,
+          -71.777491,
+          45.015865
+        ],
+        "inventory_sha256": "5505376fe6773311d79dde578d95d039ec723001a3c7a63811a5b3c903948cf1"
+      },
+      "us-state-37": {
+        "shape_sha256": "da806bac4a2a47ec74971087fcce2808b72673573298e99ccd133612ea11b22d",
+        "bounds": [
+          -84.321821,
+          33.752878,
+          -75.400119,
+          36.588137
+        ],
+        "inventory_sha256": "f1561cd4163be808ac3879cbe13a63ef386d6ebf5e6d39ba3f10049b29043db2"
+      },
+      "us-state-38": {
+        "shape_sha256": "0e9da7356687242f32342bac03811aa6250e223eb3928f6dcb1c8f596f193d67",
+        "bounds": [
+          -104.049012,
+          45.935072,
+          -96.554411,
+          49.000561
+        ],
+        "inventory_sha256": "3c5c0daf78fc4680147db58404cc8e3a16dfcb7b1875305c6d8ff286a7c409fc"
+      },
+      "us-state-39": {
+        "shape_sha256": "62ee6f0dc61d41f9320e9ee1b8df1afefa7eff907fb6e6ba7d0cdd6a408054b1",
+        "bounds": [
+          -84.820305,
+          38.403423,
+          -80.518705,
+          42.327132
+        ],
+        "inventory_sha256": "2ae494654670193d4fa31930bcf538c11d24e3a0faba90aec68c2d74c74e5a95"
+      },
+      "us-state-40": {
+        "shape_sha256": "b3d8b098223d7e2ba37c9848f74c4780e677551d8e8f457ef2679bc0d4b2750b",
+        "bounds": [
+          -103.002413,
+          33.615787,
+          -94.431014,
+          37.002312
+        ],
+        "inventory_sha256": "521e8fc359c907f0af084221b867c897400871482a21af4b72c0e843577e159b"
+      },
+      "us-state-41": {
+        "shape_sha256": "0f3a7f3ad71f91f687cc02f98cb10d556b9310281c8d86ab4a30ed0a3b42670d",
+        "bounds": [
+          -124.703541,
+          41.992082,
+          -116.463262,
+          46.299099
+        ],
+        "inventory_sha256": "67c9a009bc96ab4aa06ae38f1e36d0c393fbae639e5f89cc43180b0e09b7e535"
+      },
+      "us-state-42": {
+        "shape_sha256": "4ab59b1c92f68094a29bca4cb9412f042d44d9f8620dc9d894ea17dd1a5a70db",
+        "bounds": [
+          -80.519851,
+          39.719799,
+          -74.689561,
+          42.516072
+        ],
+        "inventory_sha256": "bc71dac34bcf66eba05c1fefda972912d869df226dcb0e41b6a3bcccbe58c317"
+      },
+      "us-state-44": {
+        "shape_sha256": "568a9ad0af11b357836923610c59ae7315076946d49aa4bd42a355ace4f00c91",
+        "bounds": [
+          -71.907258,
+          41.095834,
+          -71.088571,
+          42.018799
+        ],
+        "inventory_sha256": "09b82044f3f0a72a60b6756dc232f6027f4c33683c0047476f64820e0ce44ac5"
+      },
+      "us-state-45": {
+        "shape_sha256": "24792e8ae8daac9efe4d72ee8c70a4c1b5021fcfbc4028148413dfaade55f571",
+        "bounds": [
+          -83.353928,
+          31.995954,
+          -78.499301,
+          35.215485
+        ],
+        "inventory_sha256": "751ad00b7d42ddf3679a8899df0250d91b589c84cf092e726752d6fbb703a6da"
+      },
+      "us-state-46": {
+        "shape_sha256": "940dfc20352badf966424319fc7b050a953a4d65297457c7908513907017e62b",
+        "bounds": [
+          -104.057879,
+          42.479686,
+          -96.436472,
+          45.945377
+        ],
+        "inventory_sha256": "bf7394e0a8197ef733e66fc8f0331f952a2d28e87168af7a4518a8276b330b22"
+      },
+      "us-state-47": {
+        "shape_sha256": "1de7f44876345bd435dd8e8456af675445c36c276867aa16fa4e51eb09caca2d",
+        "bounds": [
+          -90.310491,
+          34.982924,
+          -81.6469,
+          36.678255
+        ],
+        "inventory_sha256": "47df7ed37a113a90f0a15878c78956cfc8f1c36dda47297498f933dd403d7e5e"
+      },
+      "us-state-48": {
+        "shape_sha256": "2a67306d9be3c6cf419081dd15b4d898a0d00a77424ff506b50c0aa4817c7187",
+        "bounds": [
+          -106.645646,
+          25.837048,
+          -93.508039,
+          36.500704
+        ],
+        "inventory_sha256": "ecad8b8813620d6cdd4b8bd9b202df0a94c2d6842747b642bf6fe2b4b0215d27"
+      },
+      "us-state-49": {
+        "shape_sha256": "644c60c910314867d8331b74fba11ad42c7048298ce06148d807f46d6dfbf211",
+        "bounds": [
+          -114.052885,
+          36.997657,
+          -109.041572,
+          42.001702
+        ],
+        "inventory_sha256": "02f5a5c409d81546c897f2e969b35c387a8a94174c624a9e3d1fe6535b882eb5"
+      },
+      "us-state-50": {
+        "shape_sha256": "a64a83deb6eb07ad1ca897bd9e3c7b1580ed03033e7db788462dcf809b61eea6",
+        "bounds": [
+          -73.437905,
+          42.726933,
+          -71.465047,
+          45.016658
+        ],
+        "inventory_sha256": "5018adf41b6fb64ca9052417d6dfda742856ddcecf13ada4a443094b421e4007"
+      },
+      "us-state-51": {
+        "shape_sha256": "0cba2f1f5d9bc8ecfb7d5b16fb4417735ef7dacb5180334f019b7472c425c365",
+        "bounds": [
+          -83.675395,
+          36.540852,
+          -75.166435,
+          39.466012
+        ],
+        "inventory_sha256": "2381962211f30c7978299a9cb51bcb756e1dd4b37285017650c33eaf11ff20af"
+      },
+      "us-state-53": {
+        "shape_sha256": "e602e967a6785d18a3d56371d1fa81f87cd53025dd65951bb258fbb9fe2a89cf",
+        "bounds": [
+          -124.848974,
+          45.543541,
+          -116.916071,
+          49.002439
+        ],
+        "inventory_sha256": "d923f4111d203fcc8bfd12c94027fc2d8c93ed174e34bfceda454ff18056f5e9"
+      },
+      "us-state-54": {
+        "shape_sha256": "4b9a3a743e4b15141a1dfb6303a48bdff7a89323a04701b6238c6aaced276de4",
+        "bounds": [
+          -82.644591,
+          37.20154,
+          -77.719519,
+          40.638801
+        ],
+        "inventory_sha256": "62ee99abd4485522117a82ead0cbd5900e3eba01246e82c94e6664a78a26803a"
+      },
+      "us-state-55": {
+        "shape_sha256": "d99ba97b53d08e9d134d525a71d9751a13370bd2dc290cf70d4b179aecd261ac",
+        "bounds": [
+          -92.889433,
+          42.49172,
+          -86.249548,
+          47.309822
+        ],
+        "inventory_sha256": "d2aee76e7cd8c807d9888178908c311d3f50e8c1ef2807ff735aac95660bc71d"
+      },
+      "us-state-56": {
+        "shape_sha256": "fc49770c6a31440d4c19bda86e1e1eaebdfca3b9ad58bf01738bcc1aa7d235c1",
+        "bounds": [
+          -111.054558,
+          40.994772,
+          -104.052245,
+          45.005815
+        ],
+        "inventory_sha256": "ec1d70ef57b186de68c5d4728853f858c2ae6bdcf1dad5d91d4895ec54291a36"
+      }
+    },
+    "inventory_sha256": "05318e0b6e980e29f410eec450f167f1034dba6ead75574ccc0543ac18cf1973"
+  }
+]

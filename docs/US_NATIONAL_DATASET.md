@@ -35,6 +35,48 @@ cmp .local/us-national/cbsa-rebuilt.tsv us_maps/cbsa-2026.tsv
 python -m us_maps.acceptance .local/us-national/candidate --catalogues
 ```
 
+## Verify or export state and place assignments
+
+Assignment rule `us-state-place.v1` derives a single state and an optional place from the same full polygons and coverage checks as `POST /us/v1/lookup`. A single state with no unique place in that state produces `place: null`. Multiple covering states produce `ambiguous_state`. Outside the footprint and uncertain place geometry use the existing reasons `outside_pilot_coverage` and `uncertain_place_geometry`. A successful place ID belongs to the selected state's catalogue for the pinned release. The single-point API continues to return every covering ID, including multiple states at a shared boundary.
+
+### Offline answers
+
+The following command requires a verified US release directory, its expected manifest SHA-256, one or more private UTF-8 JSON Lines input files and a new private output directory. Input compression is detected from gzip's file signature. Supply the same dataset pin the consumer will validate at import.
+
+```sh
+python -m us_maps.assignment --dataset "$US_RELEASE_DIR" --version "$US_DATASET_VERSION" \
+  --output "$PRIVATE_OUTPUT_DIR" "$PRIVATE_INPUT_DIR"/part-*.jsonl.gz
+```
+
+Each input line has exactly `id` (an opaque string), `latitude` and `longitude` (finite WGS84 numbers). The tool writes `answers.jsonl.gz` and `manifest.json`. Each distinct ID has exactly one answer in first-seen order. Assigned lines have exactly `id`, `state`, `place`. Unresolved lines have exactly `id`, `unresolved`. Matching repeated IDs coalesce across input files. Conflicting answers for the same ID, a malformed row or an unreadable input aborts the delivery. Row diagnostics identify the input number and line. Manifest keys are `dataset_version`, `assignment_rule_revision` (string), and `rows` (number of answer lines). Files are staged privately and the completed directory is renamed into place. Failed runs can be retried with the original inputs. The source command and the US service image both contain the tool.
+
+### Batch verify
+
+For authenticated `POST /us/v1/lookup/verify`, send a quoted `If-Match` with the active US dataset version. The request contains 1–100 points, each with a unique string ID of 1–64 characters, coordinates, and both caller-held fields. State and place are nullable. Syntactically valid historical IDs can be supplied even when absent from today's catalogue.
+
+```json
+{"points":[{"id":"sample","latitude":41.824,"longitude":-71.412,"state":null,"place":null}]}
+```
+
+The result contains `dataset_version`, `checked`, `changed` and `invalid`. Changed answers have the same two exact shapes as offline answer lines, in input order. A valid row whose pair agrees is omitted, including an unresolved row sent with two nulls. A formerly assigned row that becomes unresolved returns its ID and reason. Invalid rows return zero-based `index`, a usable `id` when available, and `reason`. The reasons are `invalid_id`, `duplicate_id` (every occurrence), and `invalid_point`. Each input counts exactly once in either `checked` or `invalid`. A service or integrity failure fails the whole request and a partial result must never be applied.
+
+Authenticate with the US server-side token. Missing pins return 428, stale or unquoted pins 412, malformed envelopes and unsupported parameters 422, oversized bodies 413, and request/concurrency limits 429 with `Retry-After`. The limit is one active verify per serving process with the existing 128 KiB request cap and ordinary consumer quota. Clients should use one in-flight request and obey their own shared request budget.
+
+### Release comparison
+
+The active US summary advertises `operations.lookup_verify = 1`, `previous_version` and `changed_states`. The latter contains stable IDs such as `us-state-41`. An empty list means assignments agree throughout the two compared releases. A null list means there is no complete, compatible comparison. The predecessor comes from the reviewed lock; an unrecognized or rollback selection with no known predecessor reports null for both fields. Historical pins are not served through `If-Match`.
+
+Only skip assigned rows when the consumer's version exactly equals `previous_version` and `changed_states` is a list. Recheck previously stateless venues. Otherwise verify every row against the new pin. Keep the last complete consumer snapshot until the entire new one is ready. If a pin becomes stale midway through, restart or recompute the selection against a single new version.
+
+The release image contains reviewed, checksummed predecessor assignment fingerprints. At startup the worker compares those with the verified current database once. The fingerprints include state and place IDs, full assignment geometry and availability reasons. A moved, new or removed state's old and new extents also mark potentially affected neighbours, including old state IDs. Extent comparison deliberately permits extra states. A label, display or county-only update can produce an empty list. A changed assignment rule requires a new rule revision and dataset version.
+
+For future releases, generate the outgoing baseline **with the outgoing assignment implementation** before changing rules, then carry its record into the next image's `us_maps/assignment-baselines.json`. During release review reproduce the baseline from the verified outgoing bundle, compare it with the checked-in record, and verify that the new lock's `previous` pin names the outgoing release. The generator accepts repeated `--release DIRECTORY PIN` pairs for releases with the same rule revision. Keep a record for the active version for the following transition. Missing or incompatible evidence triggers full verification.
+
+```sh
+python -m us_maps.assignment_changes --release "$OUTGOING_DIR" "$OUTGOING_PIN" \
+  --output "$REVIEW_DIR/assignment-baselines.json"
+```
+
 ## Inputs and reproduction
 
 The source lock covers 53 official 2026 TIGER/Line archives, one national state file, one national county file and 51 place files. The boundary date is January 1, 2026. Each entry pins the official URL, byte length and SHA-256. The builder checks the pins before reading features and checks every jurisdiction's counts against the lock. Source attribution travels with the dataset. [Census release](https://www.census.gov/geographies/mapping-files/2026/geo/tiger-line-file.html) · [Reviewed input lock and per-layer inventory](../us_maps/tiger2026-national.json)
