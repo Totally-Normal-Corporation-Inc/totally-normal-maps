@@ -126,7 +126,7 @@ class LookupTests(unittest.TestCase):
     def test_input_access_and_capability_contract(self):
         self.start()
         summary = self.client.get("/v1/datasets/current/summary")
-        self.assertEqual(summary.json()["operations"], {"place_circle": 1, "point_lookup": 1, "area_catalogue": 1})
+        self.assertEqual(summary.json()["operations"], {"place_circle": 1, "point_lookup": 1, "area_catalogue": 1, "lookup_verify": 1})
         self.assertEqual(summary.headers["X-Maps-Dataset-Version"], self.version)
         self.assertEqual(summary.headers["Cache-Control"], "no-store")
         for params in ({"layer": "administrative"}, {"level": "county"}, {"limit": 101}, {"offset": True}, {"extra": 1}):
