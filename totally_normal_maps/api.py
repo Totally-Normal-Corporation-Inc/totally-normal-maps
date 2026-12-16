@@ -14,7 +14,7 @@ import secrets
 import time
 from typing import Annotated, Literal
 
-from fastapi import FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
@@ -27,6 +27,7 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .catalogue import CatalogueError
+from .cover_catalogue import CoverCatalogue, load_catalogue
 from .dataset import Dataset
 from .population import Population, Unavailable, metadata as population_metadata, metadata_page as population_page
 from .circle import (CircleIndex, CircleInput, CircleResult, CircleIncomplete, CircleUnavailable,
@@ -73,6 +74,8 @@ class Settings:
     cors_origins: tuple[str, ...] = ()
     requests_per_minute: int = 120
     bundle: Path | None = None
+    cover_catalogue: Path | None = None
+    cover_catalogue_sha256: str | None = None
 
     def __post_init__(self):
         if self.mode not in {'local', 'production'}:
@@ -117,7 +120,8 @@ class Settings:
                    mode=os.environ.get('MAPS_MODE', 'local'), tokens=tokens,
                    allowed_hosts=tuple(s.strip() for s in os.environ.get('MAPS_ALLOWED_HOSTS', 'localhost,127.0.0.1,::1').split(',') if s.strip()),
                    cors_origins=tuple(s.strip() for s in os.environ.get('MAPS_CORS_ORIGINS', '').split(',') if s.strip()),
-                   requests_per_minute=rate)
+                   requests_per_minute=rate,
+                   **cover_settings('MAPS'))
 
 
 class AccessMiddleware:
@@ -335,6 +339,50 @@ def display_artifact_response(request, packages, geometry_sha256):
     return FileResponse(path, media_type='application/geo+json', headers=headers)
 
 
+def cover_settings(prefix):
+    path = os.environ.get(f'{prefix}_COVER_CATALOGUE')
+    return dict(cover_catalogue=Path(path) if path else None,
+                cover_catalogue_sha256=os.environ.get(f'{prefix}_COVER_CATALOGUE_SHA256') or None)
+
+
+async def prepare_covers(app, settings, areas):
+    app.state.covers = None
+    if settings.cover_catalogue or settings.cover_catalogue_sha256:
+        try:
+            if not settings.cover_catalogue or not settings.cover_catalogue_sha256:
+                raise ValueError('Incomplete cover configuration')
+            app.state.covers = await asyncio.to_thread(
+                load_catalogue, settings.cover_catalogue, settings.cover_catalogue_sha256,
+                areas)
+        except (OSError, ValueError) as error:
+            # Isolate optional photography failures from geographic lookups.
+            LOG.error('Cover catalogue unavailable (%s). Check the file, digest and area IDs.',
+                      type(error).__name__)
+
+
+def add_cover_routes(app, settings, dataset, *, dependencies=None):
+    cover_responses = {
+        **REFERENCE_RESPONSES,
+        404: {'description': 'Optional cover catalogue is not configured'},
+        422: {'description': 'Query parameters are unsupported'},
+        503: {'description': 'Dataset or configured cover catalogue unavailable'},
+    }
+
+    @app.head('/v1/cover-candidates', response_model=CoverCatalogue, tags=['Areas'],
+              dependencies=dependencies, responses=cover_responses)
+    @app.get('/v1/cover-candidates', response_model=CoverCatalogue, tags=['Areas'],
+              dependencies=dependencies, responses=cover_responses)
+    def cover_candidates(request: Request, data=Depends(dataset)):
+        """Independent Commons metadata for editorial review. Contains no approved images."""
+        if request.query_params:
+            raise HTTPException(422, 'Unsupported cover catalogue query parameter.')
+        if not settings.cover_catalogue and not settings.cover_catalogue_sha256:
+            raise HTTPException(404, 'Cover catalogue not configured.')
+        if request.app.state.covers is None:
+            raise HTTPException(503, 'Cover catalogue unavailable.')
+        return display_descriptor_response(request, *request.app.state.covers)
+
+
 def create_app(settings=None):
     settings = settings or Settings.from_env()
 
@@ -349,6 +397,7 @@ def create_app(settings=None):
             app.state.dataset, app.state.deployment, app.state.site = data, deployment, site
         else:
             app.state.dataset = await asyncio.to_thread(Dataset, settings.dataset, settings.manifest_sha256)
+        await prepare_covers(app, settings, app.state.dataset.areas)
         app.state.references = None
         try:
             app.state.references = await asyncio.to_thread(ReferenceIndex, app.state.dataset)
@@ -364,6 +413,7 @@ def create_app(settings=None):
         LOG.info('Serving geography release %s (%d areas)', app.state.dataset.version, len(app.state.dataset.areas))
         yield
         del app.state.dataset
+        del app.state.covers
         del app.state.references
         del app.state.circles
 
@@ -402,7 +452,7 @@ def create_app(settings=None):
         LOG.error('Unhandled API failure', exc_info=(type(exc), exc, exc.__traceback__))
         return JSONResponse({'error': 'Internal service error.'}, status_code=500, headers={'Cache-Control': 'no-store'})
 
-    def dataset(request):
+    def dataset(request: Request):
         data = getattr(request.app.state, 'dataset', None)
         if data is None:
             raise HTTPException(503, 'Dataset not loaded.')
@@ -535,6 +585,8 @@ def create_app(settings=None):
             cursor: str | None = Query(None, min_length=1, max_length=512)):
         index = references(request, {'limit', 'cursor'})
         return reference_response(index.evidence(evidence_id, limit, cursor), request)
+
+    add_cover_routes(app, settings, dataset)
 
     @app.get('/v1/countries', response_model=AreaPage, tags=['Areas'])
     def countries(request: Request):
@@ -755,7 +807,8 @@ def create_app(settings=None):
             if path.startswith('/v1/'):
                 for method in methods.values():
                     method['security'] = [{'BearerAuth': []}]
-                    if path.startswith('/v1/datasets/current/') or 'display-package' in path or path == '/v1/display-groups/':
+                    if (path.startswith('/v1/datasets/current/') or 'display-package' in path
+                            or path in {'/v1/display-groups/', '/v1/cover-candidates'}):
                         parameters = method.setdefault('parameters', [])
                         for name, description in (
                             ('If-Match', 'Quoted dataset_version precondition, not the representation ETag. Mismatch returns 412 before cache validation.'),
