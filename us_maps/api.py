@@ -15,7 +15,7 @@ from fastapi.security import HTTPBearer
 from pydantic import BaseModel
 
 from totally_normal_maps.api import (AccessMiddleware, PointInput, Settings, display_artifact_response,
-                                     display_descriptor_response)
+                                     display_descriptor_response, add_cover_routes, cover_settings, prepare_covers)
 from totally_normal_maps.catalogue import CatalogueError
 from totally_normal_maps.circle import CircleUnavailable
 from totally_normal_maps.display_packages import PackageError
@@ -23,6 +23,7 @@ from totally_normal_maps.population import encoded
 from .catalogue import Area, AreaDetail, CataloguePage, Group, GroupKind, Level
 from .display import Descriptor
 from .lookup import Incomplete, PlaceCircle, PlaceQuery, REVISION, USLookup
+from .verify import VerifyRequest, VerifyResult, verify_points
 
 
 class DisplayGroup(BaseModel):
@@ -39,6 +40,8 @@ class CatalogueSource(BaseModel):
 class PilotSummary(BaseModel):
     country: Literal["US"]
     dataset_version: str
+    previous_version: str | None
+    changed_states: list[str] | None
     contract_revision: int
     boundary_date: str
     source: str
@@ -100,9 +103,11 @@ def create_app(settings, *, root_path=""):
     @asynccontextmanager
     async def lifespan(app):
         app.state.dataset = USLookup(settings.dataset, settings.manifest_sha256, root_path=root_path)
+        await prepare_covers(app, settings, app.state.dataset.catalogue.areas)
         try:
             yield
         finally:
+            del app.state.covers
             del app.state.dataset
 
     app = FastAPI(title="US Maps", version="1", lifespan=lifespan, root_path=root_path,
@@ -170,6 +175,7 @@ def create_app(settings, *, root_path=""):
                             headers={"Cache-Control": "no-store"})
 
     protected = [Depends(bearer)]
+    add_cover_routes(app, settings, pinned_dataset, dependencies=protected)
     errors = {409: {"model": CoverageError}, 412: {"description": "Stale precondition"},
               503: {"description": "Calculation or service unavailable"}}
 
@@ -224,13 +230,27 @@ def create_app(settings, *, root_path=""):
         matches = cat.group_ids(q, kind, state_id)
         return catalogue_response(request, cat.page(cat.groups, matches, offset, limit))
 
-    @app.get("/v1/datasets/current/summary", dependencies=protected, response_model_exclude_none=True)
+    @app.get("/v1/datasets/current/summary", dependencies=protected, response_model_exclude_unset=True)
     def summary(data=Depends(dataset)) -> PilotSummary:
         return data.summary
 
     @app.post("/v1/lookup", dependencies=protected, responses=errors)
     def lookup(point: PointInput, data=Depends(dataset)) -> PointResult:
         return data.point(point.longitude, point.latitude)
+
+    def verify_dataset(request: Request):
+        pin = request.headers.get("If-Match")
+        if pin is None:
+            raise HTTPException(428, "Verification requires a quoted US dataset version.")
+        return dataset(request, pinned_dataset(request, pin))
+
+    @app.post("/v1/lookup/verify", dependencies=protected, response_model_exclude_unset=True,
+              openapi_extra={"parameters": [{"name": "If-Match", "in": "header", "required": True,
+                                             "schema": {"type": "string"}, "description": "Quoted US dataset version"}]},
+              responses={412: {"description": "Stale dataset pin"}, 428: {"description": "If-Match required"},
+                         429: {"description": "Request quota or verify concurrency limit reached"}})
+    def verify(body: VerifyRequest, data=Depends(verify_dataset)) -> VerifyResult:
+        return verify_points(data, body.points)
 
     @app.post("/v1/lookup/circle", dependencies=protected,
               responses={**errors, 428: {"description": "Continuation requires If-Match"}})
@@ -284,7 +304,8 @@ def main():
     args = parser.parse_args()
     try:
         tokens = json.loads(os.environ.get("US_MAPS_API_TOKENS", "{}"))
-        app = create_app(Settings(dataset=args.directory, manifest_sha256=args.version, tokens=tokens),
+        app = create_app(Settings(dataset=args.directory, manifest_sha256=args.version, tokens=tokens,
+                                  **cover_settings('US_MAPS')),
                          root_path=os.environ.get("US_MAPS_ROOT_PATH", ""))
     except ValueError as exc:
         parser.exit(2, f"Invalid US Maps configuration: {exc}\n")

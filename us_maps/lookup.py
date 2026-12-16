@@ -1,5 +1,7 @@
 """Read-only lookup indexes for verified US releases."""
 from collections import defaultdict
+from contextlib import contextmanager, nullcontext
+from functools import partial
 from threading import BoundedSemaphore
 from typing import Literal
 
@@ -9,6 +11,7 @@ from totally_normal_maps.catalogue import geometry_issue, read_json
 from totally_normal_maps.circle import (Budget, CircleInput, CirclePredicate, CircleQuery, CircleUnavailable,
                                        circle_page, polygon_parts)
 from totally_normal_maps.display_packages import file_signature
+from .assignment_changes import comparison
 from .catalogue import USCatalogue
 from .display import GROUP_ID
 from .pilot import LAYERS, NATIONAL_FORMAT, load_release, open_readonly
@@ -41,7 +44,7 @@ class LayerIndex:
         self.ids = [uid for uid, _ in parts]
         self.tree = shapely.STRtree([shape for _, shape in parts])
 
-    def at_point(self, point):
+    def at_point(self, point, connection=None):
         return sorted({self.ids[i] for i in self.tree.query(point, predicate="intersects")})
 
     def in_circle(self, predicate):
@@ -63,10 +66,10 @@ class DiskLayerIndex:
         if file_signature(self.path) != self.signature:
             raise RuntimeError("National assignment catalogue changed after verification")
 
-    def candidates(self, bounds):
+    def candidates(self, bounds, connection=None):
         # The verification pin belongs to one immutable file. Check after opening
         # the connection and after reading, even when the query finds no areas.
-        with open_readonly(self.path) as db:
+        with (open_readonly(self.path) if connection is None else nullcontext(connection)) as db:
             self.check_file()
             seen = set()
             for west, south, east, north in bounds:
@@ -82,8 +85,8 @@ class DiskLayerIndex:
                         yield uid, shapely.from_wkb(blob)
             self.check_file()
 
-    def at_point(self, point):
-        return sorted(uid for uid, shape in self.candidates([point.bounds]) if shape.covers(point))
+    def at_point(self, point, connection=None):
+        return sorted(uid for uid, shape in self.candidates([point.bounds], connection) if shape.covers(point))
 
     def in_circle(self, predicate):
         hits = set()
@@ -109,6 +112,7 @@ class USLookup:
         national = read_json(directory / "manifest.json")["format"] == NATIONAL_FORMAT
         parts = defaultdict(list)
         with open_readonly(path) as db:
+            previous, changed = comparison(db, self.version)
             self.catalogue = USCatalogue(db, self.version, sources["boundary_date"], national, self.packages)
             issues = db.execute("SELECT DISTINCT statefp, layer FROM areas WHERE unavailable_reason IS NOT NULL").fetchall()
             if any(layer != "place" for _, layer in issues):
@@ -134,13 +138,15 @@ class USLookup:
         self.footprints = shapely.STRtree(footprint_parts)
         shapely.prepare(self.footprints.geometries)
         self.slots = BoundedSemaphore(2)
+        self.verify_slot = BoundedSemaphore(1)
         self.summary = {
             "country": "US", "dataset_version": self.version, "contract_revision": 1,
             "boundary_date": sources["boundary_date"], "source": sources["product"],
             "attribution": sources["attribution"], "layer": "census",
             "coverage_by_level": {layer: sorted(sources["expected_counts"]) for layer in LAYERS},
-            "operations": {"point_lookup": 1, "place_circle": REVISION, "area_catalogue": 1},
+            "operations": {"point_lookup": 1, "lookup_verify": 1, "place_circle": REVISION, "area_catalogue": 1},
             "catalogue_version": self.catalogue.version,
+            "previous_version": previous, "changed_states": changed,
             "links": {"areas": root_path + "/v1/areas"},
         }
 
@@ -163,14 +169,37 @@ class USLookup:
                 return False
         return True
 
-    def point(self, longitude, latitude):
+    def _point_matches(self, longitude, latitude, levels, connection=None):
         point = shapely.Point(longitude, latitude)
-        matches = {level: index.at_point(point) for level, index in self.indexes.items()}
+        matches = {level: self.indexes[level].at_point(point, connection) for level in levels}
         if not matches["state"]:
             raise Incomplete("outside_pilot_coverage")
         if affected := self.uncertain.at_point(point):
             raise Incomplete("uncertain_place_geometry", affected)
+        return matches
+
+    def point(self, longitude, latitude):
+        matches = self._point_matches(longitude, latitude, self.indexes)
         return {"dataset_version": self.version, "representation_revision": 1, "matches": matches}
+
+    @contextmanager
+    def assignment_reader(self):
+        """Share a read-only place connection for one request or offline stream."""
+        index = self.indexes["place"]
+        source = open_readonly(index.path) if isinstance(index, DiskLayerIndex) else nullcontext()
+        with source as db:
+            yield partial(self._assignment, connection=db)
+
+    def _assignment(self, longitude, latitude, *, connection):
+        try:
+            matches = self._point_matches(longitude, latitude, ("state", "place"), connection)
+        except Incomplete as exc:
+            return {"unresolved": exc.reason}
+        if len(matches["state"]) != 1:
+            return {"unresolved": "ambiguous_state"}
+        state = matches["state"][0]
+        places = [uid for uid in matches["place"] if self.catalogue.areas[uid]["state_id"] == state]
+        return {"state": state, "place": places[0] if len(places) == 1 else None}
 
     def circle(self, request):
         if not self.slots.acquire(blocking=False):

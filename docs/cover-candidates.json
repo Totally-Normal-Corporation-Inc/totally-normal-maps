@@ -1,0 +1,77 @@
+{
+  "schema": "area-cover-candidates.v1",
+  "items": [
+    {
+      "area_id": "ca-csd-2481017",
+      "item": "Q141844",
+      "property": "P948",
+      "source": "https://commons.wikimedia.org/wiki/File:Gatineau_banner.jpg",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/c/c2/Gatineau_banner.jpg",
+      "credit": "Gatineau_panorama_from_the_Parliament_Hill.jpg : Óðinn derivative work: Inkey",
+      "license": "CC BY-SA 2.5 ca",
+      "license_url": "https://creativecommons.org/licenses/by-sa/2.5/ca/deed.en",
+      "width": 2100,
+      "height": 300
+    },
+    {
+      "area_id": "ca-csd-2481017",
+      "item": "Q141844",
+      "property": "P18",
+      "source": "https://commons.wikimedia.org/wiki/File:Hull_sunset.jpg",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/9/99/Hull_sunset.jpg",
+      "credit": "No machine-readable author provided. Adam the atom assumed (based on copyright claims).",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0/",
+      "width": 1024,
+      "height": 734
+    },
+    {
+      "area_id": "ca-csd-3506008",
+      "item": "Q1930",
+      "property": "P948",
+      "source": "https://commons.wikimedia.org/wiki/File:Ottawa_Panorama_Cropped.jpg",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/f/fe/Ottawa_Panorama_Cropped.jpg",
+      "credit": "G. Baranski",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "width": 2100,
+      "height": 300
+    },
+    {
+      "area_id": "ca-csd-3506008",
+      "item": "Q1930",
+      "property": "P18",
+      "source": "https://commons.wikimedia.org/wiki/File:Ottawa_Montage_2020.jpg",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/0/0f/Ottawa_Montage_2020.jpg",
+      "credit": "Allice Hunter",
+      "license": "CC BY-SA 4.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/4.0",
+      "width": 1153,
+      "height": 2098
+    },
+    {
+      "area_id": "ca-csd-5915022",
+      "item": "Q24639",
+      "property": "P948",
+      "source": "https://commons.wikimedia.org/wiki/File:Vancouver_banner_Downtown_at_dusk.jpg",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/e/ef/Vancouver_banner_Downtown_at_dusk.jpg",
+      "credit": "Mfield , Matthew Field, http://www.photography.mattfield.com",
+      "license": "CC BY-SA 3.0",
+      "license_url": "https://creativecommons.org/licenses/by-sa/3.0",
+      "width": 2100,
+      "height": 300
+    },
+    {
+      "area_id": "ca-csd-5915022",
+      "item": "Q24639",
+      "property": "P18",
+      "source": "https://commons.wikimedia.org/wiki/File:Skyline_of_Vancouver,_Canada.jpg",
+      "image": "https://upload.wikimedia.org/wikipedia/commons/3/33/Skyline_of_Vancouver%2C_Canada.jpg",
+      "credit": "Quintin Soloviev",
+      "license": "CC BY 4.0",
+      "license_url": "https://creativecommons.org/licenses/by/4.0",
+      "width": 7302,
+      "height": 4381
+    }
+  ]
+}
