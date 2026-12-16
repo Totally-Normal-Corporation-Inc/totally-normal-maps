@@ -66,6 +66,46 @@ class DeploymentTests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "release pin"):
             deployment.read_pin("current")
 
+    def test_us_cover_snapshot_is_independent_pinned_and_protected(self):
+        import hashlib
+        from tests.test_cover_candidates import ROW, catalogue
+
+        token = secrets.token_urlsafe(32)
+        keys = {"reader": token}
+        path = self.root / "us-covers.json"
+        body = catalogue(dict(ROW, area_id="us-place-5100001", property="P774", code="5100001")).encode()
+        path.write_bytes(body)
+        digest = hashlib.sha256(body).hexdigest()
+        route = "/us/v1/cover-candidates"
+        auth = {"Authorization": "Bearer " + token}
+        with self.configuration(keys, MAPS_COVER_CATALOGUE=str(path), MAPS_COVER_CATALOGUE_SHA256=digest) as config:
+            with TestClient(create_app(config, root_path="/us")) as client:
+                self.assertEqual(client.get(route, headers=auth).status_code, 404)
+        with self.configuration(keys, US_MAPS_COVER_CATALOGUE=str(path),
+                                US_MAPS_COVER_CATALOGUE_SHA256=digest) as config:
+            with TestClient(create_app(config, root_path="/us")) as client:
+                self.assertEqual(client.get(route).status_code, 401)
+                self.assertEqual(client.head(route).status_code, 401)
+                client.headers.update(auth)
+                response = client.get(route)
+                self.assertEqual(response.content, body)
+                tag = response.headers["etag"]
+                self.assertEqual(tag, f'"{digest}"')
+                self.assertEqual(client.head(route).headers["etag"], tag)
+                self.assertEqual(client.get(route, headers={"If-None-Match": tag}).status_code, 304)
+                stale = {"If-None-Match": tag, "If-Match": '"stale"'}
+                self.assertEqual(client.get(route, headers=stale).status_code, 412)
+                self.assertEqual(client.get(route + "?city=X").status_code, 422)
+                self.assertEqual(client.post(route).status_code, 405)
+        wrong = catalogue(dict(ROW, area_id="ca-csd-2401001", property="P3012", code="2401001")).encode()
+        path.write_bytes(wrong)
+        with self.configuration(keys, US_MAPS_COVER_CATALOGUE=str(path),
+                                US_MAPS_COVER_CATALOGUE_SHA256=hashlib.sha256(wrong).hexdigest()) as config:
+            with self.assertLogs("totally_normal_maps.api", level="ERROR"):
+                with TestClient(create_app(config)) as client:
+                    self.assertEqual(client.get("/v1/cover-candidates", headers=auth).status_code, 503)
+                    self.assertEqual(client.get("/readyz").status_code, 200)
+
     def test_health_auth_pins_and_independent_quotas(self):
         keys = {name: secrets.token_urlsafe(32) for name in ("one", "two", "foreign")}
         with self.configuration({"one": keys["one"], "two": keys["two"]}, US_MAPS_REQUESTS_PER_MINUTE="2",

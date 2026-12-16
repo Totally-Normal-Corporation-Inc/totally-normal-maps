@@ -12,6 +12,7 @@ Use the authenticated US summary at `/us/v1/datasets/current/summary`. Follow it
 
 | GET or HEAD | What the result contains |
 | --- | --- |
+| `/us/v1/cover-candidates` | Optional [photo catalogue](COVER_CANDIDATES.md) for review, independently pinned to a file for this US release. |
 | `/us/v1/areas?level=place&q=Portland` | Incorporated places and census-designated places whose name or ID contains Portland. Results have distinct place and state IDs. |
 | `/us/v1/areas?level=place&kind=incorporated_place&parent_id=us-state-41` | Incorporated places in Oregon. Use `kind=census_designated_place` for CDPs. |
 | `/us/v1/areas/us-place-4159000` | The Portland, Oregon record, including county and statistical group IDs. The same ID is returned by point lookup. |

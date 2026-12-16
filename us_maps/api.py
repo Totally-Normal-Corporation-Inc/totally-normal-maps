@@ -15,7 +15,7 @@ from fastapi.security import HTTPBearer
 from pydantic import BaseModel
 
 from totally_normal_maps.api import (AccessMiddleware, PointInput, Settings, display_artifact_response,
-                                     display_descriptor_response)
+                                     display_descriptor_response, add_cover_routes, cover_settings, prepare_covers)
 from totally_normal_maps.catalogue import CatalogueError
 from totally_normal_maps.circle import CircleUnavailable
 from totally_normal_maps.display_packages import PackageError
@@ -103,9 +103,11 @@ def create_app(settings, *, root_path=""):
     @asynccontextmanager
     async def lifespan(app):
         app.state.dataset = USLookup(settings.dataset, settings.manifest_sha256, root_path=root_path)
+        await prepare_covers(app, settings, app.state.dataset.catalogue.areas)
         try:
             yield
         finally:
+            del app.state.covers
             del app.state.dataset
 
     app = FastAPI(title="US Maps", version="1", lifespan=lifespan, root_path=root_path,
@@ -173,6 +175,7 @@ def create_app(settings, *, root_path=""):
                             headers={"Cache-Control": "no-store"})
 
     protected = [Depends(bearer)]
+    add_cover_routes(app, settings, pinned_dataset, dependencies=protected)
     errors = {409: {"model": CoverageError}, 412: {"description": "Stale precondition"},
               503: {"description": "Calculation or service unavailable"}}
 
@@ -301,7 +304,8 @@ def main():
     args = parser.parse_args()
     try:
         tokens = json.loads(os.environ.get("US_MAPS_API_TOKENS", "{}"))
-        app = create_app(Settings(dataset=args.directory, manifest_sha256=args.version, tokens=tokens),
+        app = create_app(Settings(dataset=args.directory, manifest_sha256=args.version, tokens=tokens,
+                                  **cover_settings('US_MAPS')),
                          root_path=os.environ.get("US_MAPS_ROOT_PATH", ""))
     except ValueError as exc:
         parser.exit(2, f"Invalid US Maps configuration: {exc}\n")

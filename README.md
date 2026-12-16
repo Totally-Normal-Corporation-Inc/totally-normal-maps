@@ -70,6 +70,10 @@ Point lookup needs no metadata request first. For reference information, use the
 edition discovery and optional compact boundary metadata. Existing full reports
 remain available as explicit large responses.
 
+The optional [area cover catalogue](docs/COVER_CANDIDATES.md) provides Wikimedia
+photo references and credits for review through a separate read-only endpoint.
+It can be refreshed independently of geography releases.
+
 Hosted geography endpoints require an API key sent as `Authorization: Bearer <key>`.
 Keys are issued manually per application; there is no billing or signup system.
 The map explorer uses separate display files and needs no visitor account or API
