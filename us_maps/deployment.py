@@ -6,7 +6,7 @@ from pathlib import Path
 import re
 import shutil
 
-from totally_normal_maps.api import Settings
+from totally_normal_maps.api import Settings, cover_settings
 from totally_normal_maps.catalogue import new_directory, read_json, write_json
 from . import pilot
 from .api import create_app
@@ -59,7 +59,8 @@ def settings_for_bundle(directory):
         raise ValueError("Invalid US token or quota configuration") from None
     hosts = tuple(h.strip() for h in os.environ.get("US_MAPS_ALLOWED_HOSTS", "127.0.0.1,localhost,::1").split(",") if h.strip())
     return Settings(dataset=directory / "dataset", manifest_sha256=pin["manifest_sha256"], tokens=tokens,
-                    requests_per_minute=rate, allowed_hosts=hosts, mode="production")
+                    requests_per_minute=rate, allowed_hosts=hosts, mode="production",
+                    **cover_settings("US_MAPS"))
 
 
 def main():
