@@ -30,6 +30,8 @@ def text(value):
 
 def claims(entity, prop):
     for claim in entity.get("claims", {}).get(prop, []):
+        if prop == "P3012" and "P582" in claim.get("qualifiers", {}):
+            continue
         if claim.get("rank") != "deprecated":
             yield claim.get("mainsnak", {}).get("datavalue", {}).get("value")
 
@@ -112,13 +114,38 @@ def references(identity, entity, report=None):
                 yield name, field
 
 
-def candidate(identity, field, image):
-    meta = image["extmetadata"]
+LICENSE_FIELDS = ("LicenseUrl", "LicenseShortName", "License", "UsageTerms", "Restrictions")
+METADATA_FIELDS = ("Artist", "Credit", *LICENSE_FIELDS)
+FILE_FIELDS = "|".join(METADATA_FIELDS)
+# Limit the check to rights fields. Names, credits and descriptions may refer
+# to unrelated things such as a photographer's address in North Carolina.
+NC_CODE = re.compile(r"\b(?:by|cc)[ -]+nc\b|\b(?:attribution|by|creative commons|cc)[ -]+non[ -]?commercial\b", re.I)
+NC_TERMS = re.compile(
+    r"\b(?:no commercial (?:use|reuse|exploitation)|not for commercial (?:use|purposes)"
+    r"|commercial (?:use|reuse) (?:is )?(?:not (?:allowed|permitted|authorized)|prohibited|forbidden)"
+    r"|non[ -]?commercial (?:use |purposes )?only"
+    r"|commercial use:\s*no|pas d['’]utilisation commerciale"
+    r"|(?:utilisation commerciale|usage commercial) (?:est )?interdite?)\b",
+    re.I,
+)
 
-    def value(key):
-        return text(meta.get(key, {}).get("value", ""))
 
-    license_url = value("LicenseUrl")
+def noncommercial_field(meta):
+    """Identify explicit NC codes and restrictions, without inferring permission from silence."""
+    for key in LICENSE_FIELDS:
+        value = meta[key]
+        if key == "LicenseUrl":
+            value = unquote(urlsplit(value).path)
+        value = re.sub(r"[\u2010-\u2015_]", "-", value)
+        if NC_CODE.search(value) or NC_TERMS.search(value):
+            return key
+        if re.fullmatch(r"(?:nc|non[ -]?commercial)(?:[ -](?:sa|nd|use))?(?: \d\.\d)?\.?", value, re.I):
+            return key
+    return None
+
+
+def candidate(identity, field, image, meta):
+    license_url = meta["LicenseUrl"]
     license_url = SECURE_LICENSES.get(license_url, license_url)
     if license_url.startswith("http://creativecommons.org/"):
         license_url = "https://" + license_url.removeprefix("http://")
@@ -126,7 +153,8 @@ def candidate(identity, field, image):
         "area_id": identity["area_id"], "item": identity["item"], "property": field,
         "source": commons_url(image["descriptionurl"], original=False),
         "image": commons_url(image["url"], original=True),
-        "credit": value("Artist") or value("Credit"), "license": value("LicenseShortName"),
+        "credit": meta["Artist"] or meta["Credit"],
+        "license": meta["LicenseShortName"] or meta["UsageTerms"] or meta["License"],
         "license_url": license_url, "width": image["width"], "height": image["height"],
     }
 
@@ -188,14 +216,24 @@ def area_photos(identity, fetch, size, report):
                 continue
             for image in page["imageinfo"]:
                 try:
-                    photo = CoverCandidate.model_validate(candidate(identity, field, image))
+                    raw = image.get("extmetadata") or {}
+                    meta = {key: text(raw.get(key, {}).get("value") or "")
+                            for key in METADATA_FIELDS}
+                    restriction = noncommercial_field(meta)
+                    if restriction:
+                        report["skipped"].append(dict(file=name, reason="noncommercial",
+                                                      field=restriction, value=meta[restriction]))
+                        continue
+                    photo = CoverCandidate.model_validate(candidate(identity, field, image, meta))
                 except (KeyError, AttributeError, TypeError, ValueError):
                     # A malformed file must not discard an unrelated city's valid photos.
                     # Transport errors and mismatched geographic identities still fail the refresh.
                     report["skipped"].append(dict(file=name, reason="invalid_metadata"))
                     continue
                 if photo.source not in photos:
-                    photos[photo.source] = (photo, review(photo, image.get("size"), size))
+                    detail = review(photo, image.get("size"), size)
+                    detail["rights"] = {key: meta[key] for key in LICENSE_FIELDS if meta[key]}
+                    photos[photo.source] = (photo, detail)
     return list(photos.values())
 
 

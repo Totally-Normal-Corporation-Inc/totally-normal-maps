@@ -214,6 +214,57 @@ class CoverTests(unittest.TestCase):
             with self.assertRaises(ValueError):
                 export([ROW], fetch, target, report=target)
 
+    def collect_with_terms(self, terms):
+        def custom(host, **params):
+            data = fetch(host, **params)
+            if params.get("titles") == "File:Town.png":
+                image = data["query"]["pages"][0]["imageinfo"][0]
+                if terms is None:
+                    del image["extmetadata"]
+                else:
+                    image["extmetadata"] = {key: {"value": v} for key, v in terms.items()}
+            return data
+        reports = []
+        items = list(collect([ROW], custom, reports=reports))
+        return items, reports[0]
+
+    def test_only_explicit_noncommercial_terms_skip_file(self):
+        for field, term in (
+            ("LicenseShortName", "CC BY-NC-SA 4.0"),
+            ("LicenseShortName", "CC BY NC ND 3.0"),
+            ("LicenseShortName", "NC"),
+            ("License", "cc-by-nc-2.5-ca"),
+            ("LicenseUrl", "https://creativecommons.org/licenses/by%2Dnc-nd/4.0/"),
+            ("UsageTerms", "Creative Commons Attribution-NonCommercial-ShareAlike 4.0"),
+            ("UsageTerms", "For non–commercial use only."),
+            ("Restrictions", "Commercial use is not permitted"),
+            ("Restrictions", "Pas d’utilisation commerciale"),
+            ("Restrictions", "No commercial use"),
+        ):
+            with self.subTest(term=term):
+                items, report = self.collect_with_terms({field: term})
+                self.assertEqual([i["source"] for i in items], [SOURCE])
+                self.assertEqual(report["skipped"], [dict(file="Town.png", reason="noncommercial",
+                                                           field=field, value=term)])
+
+    def test_keep_unfamiliar_missing_and_regional_licences(self):
+        for label in ("Public domain", "CC BY-SA 2.5 ca", "Copyrighted free use", "Unknown", "", "CC BY-ND 4.0"):
+            with self.subTest(label=label):
+                items, report = self.collect_with_terms({
+                    "LicenseShortName": label, "Artist": "Artist in NC",
+                    "Restrictions": "insignia", "Credit": "No commercial use"})
+                self.assertEqual(items[1]["license"], label)
+                self.assertEqual(items[1]["credit"], "Artist in NC")
+                self.assertEqual(report["skipped"], [])
+                self.assertEqual(report["candidates"][1]["rights"]["Restrictions"], "insignia")
+        for terms, expected in ((None, ""), ({"License": "custom"}, "custom"),
+                                ({"UsageTerms": "Commercial and non-commercial use permitted"},
+                                 "Commercial and non-commercial use permitted")):
+            items, report = self.collect_with_terms(terms)
+            self.assertEqual(items[1]["license"], expected)
+            self.assertEqual(items[1]["license_url"], "")
+            self.assertEqual(report["skipped"], [])
+
     def test_legacy_license_links_stay_separate_from_approval(self):
         for url, secure in [
             ("http://www.gnu.org/copyleft/fdl.html", "https://www.gnu.org/copyleft/fdl.html"),
