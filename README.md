@@ -72,7 +72,7 @@ remain available as explicit large responses.
 
 The optional [area cover catalogue](docs/COVER_CANDIDATES.md) provides Wikimedia
 photo references and credits for review through a separate read-only endpoint.
-It can be refreshed independently of geography releases.
+It can be refreshed independently of geography releases. The [Canadian sweep](docs/COVER_CANDIDATES.md#sweep-canadian-municipalities) discovers matching municipalities and resumes interrupted metadata collection.
 
 Hosted geography endpoints require an API key sent as `Authorization: Bearer <key>`.
 Keys are issued manually per application; there is no billing or signup system.
@@ -174,6 +174,7 @@ Tests use synthetic geography and perform no source downloads or cloud calls.
 .venv/bin/python -m unittest tests.test_catalogue tests.test_regions tests.test_city_areas -q
 .venv/bin/python -m unittest tests.test_api tests.test_releases tests.test_deployment tests.test_publication -q
 .venv/bin/python -m unittest tests.test_quebec_refresh tests.test_ontario_refresh -q
+.venv/bin/python -m unittest tests.test_cover_candidates tests.test_cover_sweep tests.test_cover_api -q
 .venv/bin/python -m unittest tests.test_topology_review -q
 .venv/bin/python -m unittest tests.test_electoral tests.test_electoral_review -q
 .venv/bin/python -m unittest tests.test_jurisdiction_refresh tests.test_source_acquisition -q

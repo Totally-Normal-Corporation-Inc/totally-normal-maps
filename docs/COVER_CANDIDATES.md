@@ -5,7 +5,50 @@ without rebuilding boundaries. It contains public references and attribution
 metadata only. Neither geography builds nor API requests contact Wikimedia.
 A catalogue entry carries no publication approval.
 
-## Refresh the references
+## Sweep Canadian municipalities
+
+From the repository root, set `PUBLIC_CONTACT` to a public maintainer URL or
+email. The following command verifies the Canadian release pinned by
+`dataset.source.json`, then contacts Wikidata and Commons for public metadata.
+Use a new local directory for each refresh. This command neither downloads
+image files nor changes the running service.
+
+```bash
+.venv/bin/python -m totally_normal_maps.cover_sweep \
+  --contact "$PUBLIC_CONTACT" --output .local/covers/ca-run-01 \
+  --interim .local/population/interim-2024.csv
+```
+
+The optional [Statistics Canada interim table](https://www150.statcan.gc.ca/n1/pub/92f0009x/2024001/tbl/tbl01-eng.csv)
+must match the [population source pin](../totally_normal_maps/population-2021.json).
+It allows a former identifier only for a direct, one-to-one code change
+(change code 7) with a matching current name and type and a retired old code.
+Omit `--interim` to use current identifiers alone.
+
+- Add `--discover-only` to stop after the national inventory. Add `--resume`
+  to the original command without `--discover-only` to collect the photos
+  or continue after an interruption. Keep the same dataset and interim option.
+  A resume reuses the saved query results and completed lookups. Start a new
+  directory to refresh them or resolve stale claims.
+- `inventory.json` covers all active municipalities and statistical equivalents.
+  `identities.json` lists unique matches. `unresolved-identities.json` separates
+  ambiguous, historical, unmatched and special IDs. An item shared by multiple
+  active areas or multiple items for a code require review. Names alone never
+  establish a match.
+- `national.json` selects matches with a Wikidata banner or image signal.
+  The collector checks their actual claims again before requesting Commons
+  metadata. An ended code, a dissolved entity or an identity mismatch cannot
+  supply a new photo. A signal may refer to an unsupported file format.
+- Requests run serially, at least one second apart, in batches of up to 40.
+  Large requests split into smaller groups. Temporary failures use bounded
+  retries. Only local operator runs make external requests.
+- `coverage.json` includes counts by province and territory, the dataset version
+  and the digest of the verified `candidates.json`. Only the catalogue and its
+  trusted digest are needed to [enable read-only access](#enable-read-only-access).
+  Keep the separate `review.json`, inventory and cache local. All valid
+  candidates remain available regardless of crop or composition flags.
+
+## Refresh a selected list
 
 Run these commands in a local Maps development checkout with the project
 environment installed. Supply a public maintainer URL or email as `PUBLIC_CONTACT`.
@@ -72,6 +115,25 @@ on 2026-12-15 for [Gatineau](https://www.wikidata.org/wiki/Q141844),
 [Ottawa](https://www.wikidata.org/wiki/Q1930) and
 [Vancouver](https://www.wikidata.org/wiki/Q24639). These examples use the
 Statistics Canada geographic code. They are independent of the geography bundle.
+
+## Licence handling during collection
+
+Both collection commands keep otherwise valid references with public domain,
+regional, free-use, unfamiliar, unknown or missing licence metadata. The API
+keeps the supplied short label, falling back to usage terms and then the
+licence identifier. Missing information stays blank. This records what the
+source supplied without inferring permission. Credit and licence review flags
+only affect suggestions.
+
+The collector skips a file when Commons metadata explicitly indicates a
+non-commercial restriction. It checks the licence label, identifier, URL
+path, usage terms and restrictions for NC codes such as CC BY-NC-SA and
+common English and French prohibitions. It does not interpret the full file
+page or every possible licence text. The review records the matching field
+and text under `skipped` with reason `noncommercial`. For retained files,
+`rights` in the review stores the available rights fields as plain text.
+The API catalogue schema is unchanged. Refresh the catalogue to apply this
+rule to an older snapshot. Existing imports are independent.
 
 ## Review photo choices
 
