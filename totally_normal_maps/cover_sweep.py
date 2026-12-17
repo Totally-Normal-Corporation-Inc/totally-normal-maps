@@ -8,11 +8,12 @@ from pathlib import Path
 import re
 import sys
 
+from .area_links import export_links
 from .cover_batch import Snapshot, request_json
 from .cover_candidates import atomic_write, export, validate_identities
 from .cover_catalogue import ITEM_PATTERN, load_catalogue
 
-QUERY = """SELECT ?item ?code ?end ?dissolved ?photo ?banner WHERE {
+QUERY = """SELECT ?item ?code ?end ?dissolved ?photo ?banner ?site ?category ?relation WHERE {
   ?item p:P3012 ?statement .
   ?statement ps:P3012 ?code ; wikibase:rank ?rank .
   FILTER(?rank != wikibase:DeprecatedRank && REGEX(STR(?code), "^[0-9]{7}$"))
@@ -20,6 +21,21 @@ QUERY = """SELECT ?item ?code ?end ?dissolved ?photo ?banner WHERE {
   OPTIONAL { ?item wdt:P576 ?dissolved }
   OPTIONAL { ?item wdt:P18 ?photo }
   OPTIONAL { ?item wdt:P948 ?banner }
+  OPTIONAL {
+    ?item p:P856 ?ws .
+    ?ws a wikibase:BestRank ; ps:P856 ?site .
+    FILTER NOT EXISTS { ?ws pq:P582 ?siteEnd }
+  }
+  OPTIONAL {
+    ?item p:P373 ?cs .
+    ?cs a wikibase:BestRank ; ps:P373 ?category .
+    FILTER NOT EXISTS { ?cs pq:P582 ?categoryEnd }
+  }
+  OPTIONAL {
+    ?item p:P402 ?rs .
+    ?rs a wikibase:BestRank ; ps:P402 ?relation .
+    FILTER NOT EXISTS { ?rs pq:P582 ?relationEnd }
+  }
 }"""
 
 
@@ -116,7 +132,8 @@ def prepare_inventory(root, areas, version, result, interim=None):
     identities = [r["identity"] for r in records if "identity" in r]
     selected = [r["identity"] for r in records if r["media"]]
     validate_identities(identities)
-    validate_identities(selected)
+    if selected:
+        validate_identities(selected)
     save(root / "inventory.json", dict(dataset_version=version, areas=records))
     save(root / "identities.json", identities)
     save(root / "unresolved-identities.json", [r for r in records if "identity" not in r])
@@ -166,6 +183,9 @@ def run(root, version, areas, fetch, *, interim=None, resume=False, discover_onl
         save(binding, dict(dataset_version=version, query=QUERY, use_interim=bool(interim),
                            discovery_sha256=hashlib.sha256(discovery.read_bytes()).hexdigest()))
     records = prepare_inventory(root, areas, version, result, interim)
+    links = export_links(root / "area-links.json", records, result, version)
+    save(root / "links-report.json", links)
+    print(f"Municipal references: {links}", file=sys.stderr)
     if discover_only:
         return
     rows = [r["identity"] for r in records if r["media"]]
@@ -180,6 +200,8 @@ def main():
     parser.add_argument("--source", type=Path, default=Path("dataset.source.json"))
     parser.add_argument("--contact", required=True, help="Public maintainer URL or email")
     parser.add_argument("--output", type=Path, required=True)
+    parser.add_argument("--from-lock", type=Path, metavar="DIR",
+                        help="Fetch or reuse the pinned public dataset in DIR instead of a local build")
     parser.add_argument("--interim", type=Path, help="Pinned Statistics Canada 2024 interim CSV")
     parser.add_argument("--discover-only", action="store_true")
     parser.add_argument("--resume", action="store_true")
@@ -189,7 +211,16 @@ def main():
         source = json.loads(args.source.read_bytes())
         if not source.get("manifest_sha256"):
             raise ValueError("A pinned Canadian release is required")
-        dataset = Dataset(args.source.parent / source["directory"], source["manifest_sha256"])
+        directory = args.source.parent / source["directory"]
+        if args.from_lock:
+            from .distribution import read_lock, unpack_dataset
+            lock = read_lock(args.source.parent / "dataset.lock.json")
+            if lock["manifest_sha256"] != source["manifest_sha256"]:
+                raise ValueError("The source and public release differ. Select the correct release.")
+            if not args.from_lock.exists():
+                unpack_dataset(lock, args.from_lock)
+            directory = args.from_lock / "dataset"
+        dataset = Dataset(directory, source["manifest_sha256"])
         areas, version = list(current_areas(dataset)), dataset.version
         del dataset
         run(args.output, version, areas, partial(request_json, contact=args.contact),

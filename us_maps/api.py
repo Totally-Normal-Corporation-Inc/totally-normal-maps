@@ -107,6 +107,7 @@ def create_app(settings, *, root_path=""):
         try:
             yield
         finally:
+            del app.state.area_links
             del app.state.covers
             del app.state.dataset
 

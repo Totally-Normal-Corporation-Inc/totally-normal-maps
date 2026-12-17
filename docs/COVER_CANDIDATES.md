@@ -7,6 +7,11 @@ A catalogue entry carries no publication approval.
 
 ## Sweep Canadian municipalities
 
+The initial discovery also writes an independent [municipal link catalogue](MUNICIPAL_LINKS.md)
+including primary matches without photo claims. For a fresh checkout use the
+`--from-lock` procedure there. A run started with an older discovery query
+needs a new directory. Never merge snapshots from different queries.
+
 From the repository root, set `PUBLIC_CONTACT` to a public maintainer URL or
 email. The following command verifies the Canadian release pinned by
 `dataset.source.json`, then contacts Wikidata and Commons for public metadata.
