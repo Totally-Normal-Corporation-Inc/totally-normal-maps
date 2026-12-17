@@ -18,6 +18,7 @@ from fastapi import Depends, FastAPI, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
+from . import outdoor_display
 from .display_packages import Descriptor as DisplayDescriptor, PackageError, negotiate_encoding
 from .display_groups import DisplayGroupPage, GroupPageError
 from .web_security import MAP_CSP
@@ -76,6 +77,8 @@ class Settings:
     bundle: Path | None = None
     cover_catalogue: Path | None = None
     cover_catalogue_sha256: str | None = None
+    outdoor_release: Path | None = None
+    outdoor_sha256: str | None = None
 
     def __post_init__(self):
         if self.mode not in {'local', 'production'}:
@@ -121,6 +124,8 @@ class Settings:
                    allowed_hosts=tuple(s.strip() for s in os.environ.get('MAPS_ALLOWED_HOSTS', 'localhost,127.0.0.1,::1').split(',') if s.strip()),
                    cors_origins=tuple(s.strip() for s in os.environ.get('MAPS_CORS_ORIGINS', '').split(',') if s.strip()),
                    requests_per_minute=rate,
+                   outdoor_release=os.environ.get('MAPS_OUTDOOR_RELEASE') or None,
+                   outdoor_sha256=os.environ.get('MAPS_OUTDOOR_SHA256') or None,
                    **cover_settings('MAPS'))
 
 
@@ -398,6 +403,7 @@ def create_app(settings=None):
         else:
             app.state.dataset = await asyncio.to_thread(Dataset, settings.dataset, settings.manifest_sha256)
         await prepare_covers(app, settings, app.state.dataset.areas)
+        await asyncio.to_thread(outdoor_display.prepare, app, settings)
         app.state.references = None
         try:
             app.state.references = await asyncio.to_thread(ReferenceIndex, app.state.dataset)
@@ -424,6 +430,7 @@ def create_app(settings=None):
                        allow_methods=['GET', 'HEAD', 'POST'], allow_headers=['Authorization', 'Content-Type', 'If-Match', 'If-None-Match', 'If-Circle-Revision'],
                        expose_headers=['X-Maps-Dataset-Version', 'ETag'], allow_credentials=False)
     app.add_middleware(AccessMiddleware, settings=settings)
+    outdoor_display.register(app, etag_matches)
 
     @app.exception_handler(RequestValidationError)
     async def validation_error(request, exc):

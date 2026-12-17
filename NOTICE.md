@@ -2,6 +2,16 @@
 
 The MIT licence applies to original project code. It does not relicense sources.
 
+Optional Canadian outdoor data is derived from OpenStreetMap via Geofabrik.
+© OpenStreetMap contributors, ODbL 1.0. The builder selects tags, extracts
+points and clips line geometry. Retain attribution and licence information.
+https://www.openstreetmap.org/copyright
+
+The optional routing builder creates a graph with
+[Valhalla](https://github.com/valhalla/valhalla) using OpenStreetMap and
+[time zone boundaries](https://github.com/evansiroky/timezone-boundary-builder).
+Retain the source, licence and modification notices with derived datasets.
+
 US datasets use the U.S. Census Bureau's 2026 TIGER/Line Shapefiles. Boundaries
 are for statistical use. Maps selected features, derived county relationships,
 converted coordinates for national assignment and simplified five DC-area
