@@ -356,13 +356,13 @@ def cover_settings(prefix):
                 cover_catalogue_sha256=os.environ.get(f'{prefix}_COVER_CATALOGUE_SHA256') or None)
 
 
-async def prepare_covers(app, settings, areas):
+async def prepare_covers(app, settings, areas, *, municipal_level: Literal["municipality", "place"]):
     app.state.area_links = None
     if settings.area_links or settings.area_links_sha256:
         try:
             if not settings.area_links or not settings.area_links_sha256:
                 raise ValueError('Incomplete municipal reference configuration')
-            active = {k for k, a in areas.items() if a['level'] == 'municipality'
+            active = {k for k, a in areas.items() if a['level'] == municipal_level
                       and a.get('lifecycle_status') != 'superseded'}
             app.state.area_links = await asyncio.to_thread(
                 load_links, settings.area_links, settings.area_links_sha256, app.state.dataset.version, active)
@@ -437,7 +437,7 @@ def create_app(settings=None):
             app.state.dataset, app.state.deployment, app.state.site = data, deployment, site
         else:
             app.state.dataset = await asyncio.to_thread(Dataset, settings.dataset, settings.manifest_sha256)
-        await prepare_covers(app, settings, app.state.dataset.areas)
+        await prepare_covers(app, settings, app.state.dataset.areas, municipal_level="municipality")
         await asyncio.to_thread(outdoor_display.prepare, app, settings)
         app.state.references = None
         try:

@@ -103,7 +103,7 @@ def create_app(settings, *, root_path=""):
     @asynccontextmanager
     async def lifespan(app):
         app.state.dataset = USLookup(settings.dataset, settings.manifest_sha256, root_path=root_path)
-        await prepare_covers(app, settings, app.state.dataset.catalogue.areas)
+        await prepare_covers(app, settings, app.state.dataset.catalogue.areas, municipal_level="place")
         try:
             yield
         finally:

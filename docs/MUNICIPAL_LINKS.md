@@ -80,8 +80,9 @@ geography bundle. The standard image does not include local exports. Set
 to the trusted 64-character digest in the report. Restart the service with the
 same geography version. This works independently of the cover catalogue.
 The US service can receive a separately prepared matching release using
-`US_MAPS_AREA_LINKS` and `US_MAPS_AREA_LINKS_SHA256`. Only Canadian discovery
-is automated. Restore the prior pair and restart to roll back. Removing both
+`US_MAPS_AREA_LINKS` and `US_MAPS_AREA_LINKS_SHA256`. Use active `place` IDs
+for the US service and active `municipality` IDs for Canada. Only Canadian
+discovery is automated. Restore the prior pair and restart to roll back. Removing both
 settings disables delivery. Previously copied records need a consumer refresh.
 
 - Use authenticated GET or HEAD on `/v1/area-links?offset=0`. Send the quoted
