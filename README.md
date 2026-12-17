@@ -44,6 +44,13 @@ explicit missing reasons. Import, coverage limits and activation are documented
 separately. `dataset.source.json` selects this reviewed snapshot for publication;
 `dataset.lock.json` pins the published attachment used by deployment builds.
 
+## Outdoor display layer
+
+The optional [Canadian outdoor layer](docs/OUTDOORS.md) serves independently versioned
+cycling and hiking tiles with a separate offline catalogue of destination candidates.
+The optional [Canadian routing builder](docs/ROUTING.md) packages this layer and a
+walking and cycling graph from one source for a separate private directions service.
+
 ## Start locally
 
 ```bash

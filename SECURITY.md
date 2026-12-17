@@ -57,6 +57,14 @@ Rotate/revoke an exposed credential; deleting a Git commit is insufficient.
   assignment data are never sent to the providers. `?background=none` starts with
   no provider requests; selecting None removes the online layers.
 
+## Outdoor files
+
+The optional public `/outdoors/ca/` paths serve only version metadata, the
+verified index and allowlisted tiles. Operators supply a trusted manifest pin
+independently of administrative data. Never expose the containing directory,
+the offline candidate feed, original extracts or intermediate SQLite files.
+Keep deployment credentials and consumer associations out of the release.
+
 ## Data trust and integrity
 
 Only operators choose source manifests and S3 locations. Verify source provenance

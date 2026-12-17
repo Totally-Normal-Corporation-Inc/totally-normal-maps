@@ -17,6 +17,8 @@ dependencies = [
 ]
 
 [project.optional-dependencies]
+outdoors = ["osmium==4.4.0"]
+routing = ["pyvalhalla==3.9.3"]
 postgis = ["psycopg2-binary==2.9.13"]
 s3 = ["boto3==1.43.108"]
 dev = ["httpx==0.29.0", "build==1.6.1", "pip-audit==2.10.1", "detect-secrets==1.5.0"]
