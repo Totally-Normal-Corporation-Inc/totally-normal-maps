@@ -28,6 +28,7 @@ from starlette.middleware.cors import CORSMiddleware
 from starlette.middleware.trustedhost import TrustedHostMiddleware
 
 from .catalogue import CatalogueError
+from .area_links import LinkPage, load_links
 from .cover_catalogue import CoverCatalogue, load_catalogue
 from .dataset import Dataset
 from .population import Population, Unavailable, metadata as population_metadata, metadata_page as population_page
@@ -77,6 +78,8 @@ class Settings:
     bundle: Path | None = None
     cover_catalogue: Path | None = None
     cover_catalogue_sha256: str | None = None
+    area_links: Path | None = None
+    area_links_sha256: str | None = None
     outdoor_release: Path | None = None
     outdoor_sha256: str | None = None
 
@@ -346,11 +349,26 @@ def display_artifact_response(request, packages, geometry_sha256):
 
 def cover_settings(prefix):
     path = os.environ.get(f'{prefix}_COVER_CATALOGUE')
-    return dict(cover_catalogue=Path(path) if path else None,
+    links = os.environ.get(f'{prefix}_AREA_LINKS')
+    return dict(area_links=Path(links) if links else None,
+                area_links_sha256=os.environ.get(f'{prefix}_AREA_LINKS_SHA256') or None,
+                cover_catalogue=Path(path) if path else None,
                 cover_catalogue_sha256=os.environ.get(f'{prefix}_COVER_CATALOGUE_SHA256') or None)
 
 
-async def prepare_covers(app, settings, areas):
+async def prepare_covers(app, settings, areas, *, municipal_level: Literal["municipality", "place"]):
+    app.state.area_links = None
+    if settings.area_links or settings.area_links_sha256:
+        try:
+            if not settings.area_links or not settings.area_links_sha256:
+                raise ValueError('Incomplete municipal reference configuration')
+            active = {k for k, a in areas.items() if a['level'] == municipal_level
+                      and a.get('lifecycle_status') != 'superseded'}
+            app.state.area_links = await asyncio.to_thread(
+                load_links, settings.area_links, settings.area_links_sha256, app.state.dataset.version, active)
+        except (OSError, ValueError) as error:
+            LOG.error('Municipal references unavailable (%s). Check the file, digest and dataset.',
+                      type(error).__name__)
     app.state.covers = None
     if settings.cover_catalogue or settings.cover_catalogue_sha256:
         try:
@@ -372,6 +390,23 @@ def add_cover_routes(app, settings, dataset, *, dependencies=None):
         422: {'description': 'Query parameters are unsupported'},
         503: {'description': 'Dataset or configured cover catalogue unavailable'},
     }
+
+    @app.head('/v1/area-links', response_model=LinkPage, tags=['Areas'],
+              dependencies=dependencies, responses=REFERENCE_RESPONSES)
+    @app.get('/v1/area-links', response_model=LinkPage, tags=['Areas'],
+             dependencies=dependencies, responses=REFERENCE_RESPONSES)
+    def area_links(request: Request, offset: int = Query(0, ge=0), data=Depends(dataset)):
+        """Suggested municipal links. Use offsets 0, 200, … with the same revision."""
+        if set(request.query_params) - {'offset'} or len(request.query_params.getlist('offset')) > 1:
+            raise HTTPException(422, 'Unexpected query parameters.')
+        if not settings.area_links and not settings.area_links_sha256:
+            raise HTTPException(404, 'Municipal references not configured.')
+        if request.app.state.area_links is None:
+            raise HTTPException(503, 'Municipal references unavailable.')
+        page = request.app.state.area_links.get(offset)
+        if not page:
+            raise HTTPException(422, 'Invalid municipal reference offset.')
+        return display_descriptor_response(request, *page)
 
     @app.head('/v1/cover-candidates', response_model=CoverCatalogue, tags=['Areas'],
               dependencies=dependencies, responses=cover_responses)
@@ -402,7 +437,7 @@ def create_app(settings=None):
             app.state.dataset, app.state.deployment, app.state.site = data, deployment, site
         else:
             app.state.dataset = await asyncio.to_thread(Dataset, settings.dataset, settings.manifest_sha256)
-        await prepare_covers(app, settings, app.state.dataset.areas)
+        await prepare_covers(app, settings, app.state.dataset.areas, municipal_level="municipality")
         await asyncio.to_thread(outdoor_display.prepare, app, settings)
         app.state.references = None
         try:
@@ -419,6 +454,7 @@ def create_app(settings=None):
         LOG.info('Serving geography release %s (%d areas)', app.state.dataset.version, len(app.state.dataset.areas))
         yield
         del app.state.dataset
+        del app.state.area_links
         del app.state.covers
         del app.state.references
         del app.state.circles
@@ -815,7 +851,7 @@ def create_app(settings=None):
                 for method in methods.values():
                     method['security'] = [{'BearerAuth': []}]
                     if (path.startswith('/v1/datasets/current/') or 'display-package' in path
-                            or path in {'/v1/display-groups/', '/v1/cover-candidates'}):
+                            or path in {'/v1/display-groups/', '/v1/cover-candidates', '/v1/area-links'}):
                         parameters = method.setdefault('parameters', [])
                         for name, description in (
                             ('If-Match', 'Quoted dataset_version precondition, not the representation ETag. Mismatch returns 412 before cache validation.'),

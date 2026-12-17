@@ -24,6 +24,7 @@ versioned display assets under `/outdoors/ca/`. These use a separate release pin
 | GET | `/readyz` | Ready only after verified data and spatial indexes load |
 | GET | `/` | Combined deployments: redirect to the public map explorer |
 | GET/HEAD | `/maps/{website_version}/{asset}` | Combined deployments: allowlisted public display assets |
+| GET/HEAD | `/v1/area-links` | Optional [municipal reference pages](MUNICIPAL_LINKS.md), independent of photos and boundaries |
 | GET/HEAD | `/v1/cover-candidates` | Optional [area photo references for review](COVER_CANDIDATES.md) with independent version checks |
 | GET | `/v1/datasets/current` | Version, source attribution, counts, coverage and limitations |
 | GET | `/v1/datasets/current/summary` | Bounded national summary for a selected layer/edition (16 KiB) |

@@ -1,5 +1,7 @@
 """Resumable Wikimedia metadata requests for one local cover snapshot."""
+import gzip
 import hashlib
+from io import BytesIO
 from http.client import IncompleteRead
 from itertools import batched
 import json
@@ -21,8 +23,20 @@ class TooLarge(ValueError):
     pass
 
 
+def retry_delay(headers, delay):
+    wait = headers.get("Retry-After", "")
+    if not wait:
+        return delay
+    if not wait.isdecimal() or len(wait) > 6 or int(wait) > 300:
+        raise ValueError(f"Stop and honour Wikimedia Retry-After: {wait[:80]}")
+    return max(delay, int(wait))
+
+
 def request_json(host, contact, **params):
-    if not contact.strip() or host not in (WIKIDATA, COMMONS, "query.wikidata.org"):
+    if (not contact.isascii() or not contact.isprintable() or len(contact) > 240
+            or not (contact.startswith(("https://", "http://")) or "@" in contact)):
+        raise ValueError("Provide a public contact URL or email in the User-Agent")
+    if host not in (WIKIDATA, COMMONS, "query.wikidata.org"):
         raise ValueError("Expected a public contact and Wikimedia host")
     if host == "query.wikidata.org":
         endpoint = "sparql"
@@ -32,38 +46,48 @@ def request_json(host, contact, **params):
     url = f"https://{host}/{endpoint}?" + urlencode(dict(params, format="json"))
     if len(url) > 7500:
         raise TooLarge("Long Wikimedia request")
-    req = Request(url, headers={"User-Agent": f"TotallyNormalMaps/1.0 ({contact})"})
+    req = Request(url, headers={"User-Agent": f"TotallyNormalMapsBot/1.0 ({contact})",
+                                "Accept-Encoding": "gzip"})
+    limit = 12 * 1024 * 1024 if endpoint == "sparql" else MAX_BYTES
     for attempt in range(4):
         time.sleep(1)
         delay = 5 * 2**attempt
         try:
+            started = time.monotonic()
             with urlopen(req, timeout=75) as response:
-                body = response.read(MAX_BYTES + 1)
-            if len(body) > MAX_BYTES:
+                headers = getattr(response, "headers", {})
+                body = response.read(limit + 1)
+            if len(body) <= limit and headers.get("Content-Encoding", "").lower() == "gzip":
+                with gzip.GzipFile(fileobj=BytesIO(body)) as compressed:
+                    body = compressed.read(limit + 1)
+            if time.monotonic() - started > 1:
+                time.sleep(5)
+            if len(body) > limit:
                 raise TooLarge("Oversized Wikimedia response")
             result = json.loads(body)
             if "error" not in result:
                 return result
+            delay = retry_delay(headers, delay)
             if result["error"]["code"] not in ("maxlag", "ratelimited", "readonly"):
                 raise ValueError(f"Wikimedia error: {result['error']['code']}")
         except HTTPError as exc:
             exc.close()
+            if endpoint == "sparql" and exc.code >= 500:
+                hint = exc.headers.get("Retry-After", "")[:80]
+                more = f" Honour any longer Retry-After: {hint}" if hint else ""
+                raise ValueError("Query service unavailable. Wait at least 15 minutes before retrying." + more) from exc
             if exc.code == 414:
                 raise TooLarge("Long Wikimedia request") from exc
             if exc.code not in (429, 500, 502, 503, 504):
                 raise
-            wait = exc.headers.get("Retry-After", "")
-            if wait:
-                if not wait.isdecimal() or int(wait) > 300:
-                    raise
-                delay = max(delay, int(wait))
+            delay = retry_delay(exc.headers, delay)
         except (OSError, IncompleteRead):
             if attempt == 3:
                 raise
         if attempt < 3:
             print(f"Retrying {host} in {delay}s", file=sys.stderr)
             time.sleep(delay)
-    raise ValueError(f"{host} unavailable after retries")
+    raise ValueError(f"{host} unavailable after retries. Wait at least {delay}s before resuming.")
 
 
 def entity_batch(fetch, keys):

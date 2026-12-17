@@ -1,5 +1,6 @@
 """National release regression tests with two adjacent synthetic jurisdictions."""
 from contextlib import closing
+import hashlib
 from pathlib import Path
 import secrets
 import shutil
@@ -13,6 +14,7 @@ import shapely
 
 from tests.test_us_pilot import fixture
 from totally_normal_maps.api import Settings
+from totally_normal_maps.area_links import AreaLinks, LinkCatalogue
 from us_maps.api import create_app
 from us_maps.catalogue import USCatalogue
 from us_maps import display, distribution, national, pilot
@@ -31,6 +33,27 @@ class NationalTests(unittest.TestCase):
         self.release = self.root / "release"
         self.version = national.build(self.root, self.release)
         self.path = self.release / "catalogue.sqlite3"
+
+    def test_municipal_links_accept_only_current_us_places(self):
+        token = secrets.token_urlsafe(32)
+        path = self.root / "links.json"
+        for identity, expected in (("us-place-5100001", 200), ("us-state-51", 503),
+                                   ("us-place-5199999", 503), ("ca-csd-2401001", 503)):
+            with self.subTest(identity=identity):
+                item = AreaLinks(area_id=identity, wikidata="Q1", websites=["https://city.example.org"],
+                                 commons_categories=[], osm_relations=[])
+                body = LinkCatalogue(dataset_version=self.version, items=[item]).model_dump_json().encode()
+                path.write_bytes(body)
+                settings = Settings(dataset=self.release, manifest_sha256=self.version, tokens={"reader": token},
+                                    allowed_hosts=("testserver",), area_links=path,
+                                    area_links_sha256=hashlib.sha256(body).hexdigest())
+                with TestClient(create_app(settings, root_path="/us")) as client:
+                    client.headers.update({"Authorization": "Bearer " + token, "If-Match": f'"{self.version}"'})
+                    response = client.get("/us/v1/area-links?offset=0")
+                    self.assertEqual(response.status_code, expected)
+                    if expected == 200:
+                        self.assertEqual(response.json()["items"], [item.model_dump()])
+                    self.assertEqual(client.get("/us/v1/areas/us-place-5100001").status_code, 200)
 
     def test_search_and_group_contract(self):
         token = secrets.token_urlsafe(32)
