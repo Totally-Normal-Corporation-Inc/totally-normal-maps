@@ -11,7 +11,7 @@ from urllib.request import urlopen
 from .catalogue import CatalogueError, MAX_SOURCE_BYTES, ROOT, PROVINCES, build, read_json, sha256
 
 
-def download(destination, *, manifest=None, max_bytes=MAX_SOURCE_BYTES):
+def download(destination, *, manifest=None, max_bytes=MAX_SOURCE_BYTES, max_seconds=180):
     manifest = manifest or read_json(ROOT / "statcan-2025.json")
     destination = Path(destination).resolve()
     if destination.exists():
@@ -22,7 +22,7 @@ def download(destination, *, manifest=None, max_bytes=MAX_SOURCE_BYTES):
         with urlopen(manifest["url"], timeout=30) as response:
             while block := response.read(1024 * 1024):
                 received += len(block)
-                if received > max_bytes or time.monotonic() - started > 180:
+                if received > max_bytes or time.monotonic() - started > max_seconds:
                     raise CatalogueError("Download exceeded its byte/time budget.")
                 output.write(block)
         output.flush()

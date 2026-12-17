@@ -13,6 +13,9 @@ Keys are issued manually per consuming application. Missing or invalid keys retu
 HTTPS, never in a URL or public browser code. The public map explorer reads separate
 display files and does not need an API key. There are no subscriptions or billing.
 
+See [Canadian outdoor display](OUTDOORS.md#public-get-and-head-routes) for public
+versioned display assets under `/outdoors/ca/`. These use a separate release pin.
+
 ## Endpoints
 
 | Method | Path | Purpose |
