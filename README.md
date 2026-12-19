@@ -103,6 +103,12 @@ historical districts when their edition is selected. On small screens, **Browse*
 opens the layer controls and area list, **Map options** adjusts the display,
 and **Data** shows the dataset summary. Choosing an area returns to the map.
 
+**Copy link** shares the current hierarchy, selected area, layer, edition,
+comparison, city scheme, map centre and zoom. The link uses the site root so
+it can reopen against a newer release. A retired scope falls back to Canada.
+The fragment contains the displayed map centre. Typed searches are omitted.
+Browser Back and Forward revisit selections. Panning updates the current entry.
+
 The standalone map retains country → province → region → municipality → city-area
 navigation, with quartiers/sectors nested under arrondissements where applicable.
 Missing regional levels are skipped without hiding municipalities.

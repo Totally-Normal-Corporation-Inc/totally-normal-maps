@@ -64,7 +64,12 @@
       <details class="reading-guide"><summary>City-area coverage</summary><div id="city-area-decisions"></div></details>
     </aside>
     <section class="map-panel" aria-label="Canada boundary map">
-      <nav id="breadcrumbs" aria-label="Map location"></nav>
+      <div class="location-bar">
+        <nav id="breadcrumbs" aria-label="Map location"></nav>
+        <button type="button" id="copy-link" disabled>Copy link</button>
+      </div>
+      <label id="manual-link" hidden>Copy this map link <input type="text" readonly></label>
+      <span class="sr-only" role="status" id="link-status"></span>
       <div class="map-toolbar"><span id="map-status" role="status">Preparing map…</span><button id="retry-boundaries" type="button" hidden>Retry boundaries</button><button id="back" type="button" hidden>Back up</button></div>
       <div class="map-options" id="appearance" aria-label="Map appearance">
         <label for="background">Background <select id="background"><option value="none">None · offline</option><option value="topographic" selected>Topographic · online</option></select></label>

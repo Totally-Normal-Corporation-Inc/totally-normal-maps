@@ -408,13 +408,20 @@ function setupFinder() {
     }
     const matches = buckets.flat().slice(0, 12);
     for (const {row, context} of matches) {
-      const item = button("", () => {
+      const item = button("", async () => {
         field.value = "";
         close();
         el("map-layer").value = row.layer && row.level === "electoral_district" ? row.layer : "administrative";
         el("edition").value = "";
-        openRow(row.id, true);
+        const opening = openRow(row.id, true);
+        const request = selectionGeneration;
         el("map").focus({preventScroll: true});
+        await opening;
+        if (request !== selectionGeneration) return;
+        const bounds = el("map").getBoundingClientRect();
+        if (bounds.top < 0 || bounds.bottom > innerHeight) {
+          el("map").scrollIntoView({block: bounds.height > innerHeight ? "center" : "nearest"});
+        }
       });
       const title = document.createElement("strong"), detail = document.createElement("small");
       title.textContent = row.name;
@@ -457,28 +464,38 @@ async function openRow(id, jump = false) {
     el("map").focus({preventScroll: true});
     if (jump || el("map").getBoundingClientRect().top < 0) window.scrollTo(0, 0);
   }
-  if (activeFamily() === "municipal" && municipalCoverage()[row.id]) navigate(row.province, "", row.id);
-  else if (row.level === "province") navigate(row.id);
-  else if (row.level === "region") navigate(row.province, row.id);
-  else if (hasChildren(row)) {
+  if (activeFamily() === "municipal" && municipalCoverage()[row.id]) return navigate(row.province, "", row.id);
+  if (row.level === "province") return navigate(row.id);
+  if (row.level === "region") return navigate(row.province, row.id);
+  if (hasChildren(row)) {
     const city = row.level === "city_area" ? byId.get(row.parent_csd_id) : row;
-    navigate(row.province, city.region_id || "", city.id, row === city ? "" : row.id);
+    return navigate(row.province, city.region_id || "", city.id, row === city ? "" : row.id);
   } else {
     const parent = {province: row.province, region: byId.get(row.parent_csd_id)?.region_id || row.region_id || "",
       city: row.layer === "municipal" ? row.authority_id : row.level === "city_area" ? row.parent_csd_id : "",
       area: row.level === "city_area" ? row.parent_area_id || "" : ""};
-    const refreshed = jump || Object.keys(parent).some(key => parent[key] !== locationState[key]) ?
-      navigate(parent.province, parent.region, parent.city, parent.area, !jump || !row.bbox,
-        row.level === "city_area" ? row.scheme || "default" : "") : Promise.resolve();
-    const request = ++selectionGeneration;
-    await refreshed;
-    if (request !== selectionGeneration) return;
-    selected = id;
-    showDetails(row);
-    drawn.eachLayer(layer => layer.setStyle(style(layer.feature)));
-    fitRow(row);
-    renderResults();
+    if (jump || Object.keys(parent).some(key => parent[key] !== locationState[key])) {
+      return navigate(parent.province, parent.region, parent.city, parent.area, !row.bbox,
+        {scheme: row.level === "city_area" ? row.scheme || "default" : "", selection: id});
+    }
+    if (searchTimer) {
+      // A click can beat the delayed level filter. Finish that update with the
+      // chosen leaf so its pending refresh cannot erase the new selection.
+      if (!matchingRows().includes(row)) el("search").value = "";
+      return refresh(false, {selection: id});
+    }
+    ++selectionGeneration;
+    viewReady = false;
+    selectRow(row, true);
+    saveView();
   }
+}
+function selectRow(row, fit) {
+  selected = row.id;
+  showDetails(row);
+  drawn.eachLayer(layer => layer.setStyle(style(layer.feature)));
+  if (fit) fitRow(row);
+  renderResults();
 }
 function renderResults() {
   const rows = matchingRows();
@@ -674,15 +691,92 @@ async function showMap(fit = false) {
     console.error(error);
   }
 }
-function refresh(fit = false) {
-  ++selectionGeneration;
+// The fragment describes a display view only. Keep typed searches out of URLs.
+let viewReady = false, copiedTimer;
+function viewFragment() {
+  const center = map.getCenter();
+  const params = new URLSearchParams();
+  const fields = {...locationState, selection: selected, layer: activeFamily(),
+    edition: activeFamily() === "administrative" ? "" : el("edition").value,
+    scheme: el("city-scheme").value, compare: el("comparison-layer").value,
+    view: [center.lat.toFixed(6), center.lng.toFixed(6), map.getZoom().toFixed(4)].join(",")};
+  for (const [key, value] of Object.entries(fields)) if (value) params.set(key, value);
+  return "#" + params;
+}
+function saveView(replace = false) {
+  viewReady = true;
+  el("copy-link").disabled = false;
+  el("manual-link").hidden = true;
+  const fragment = viewFragment();
+  if (fragment === location.hash) return;
+  history[replace ? "replaceState" : "pushState"](null, "", fragment);
+}
+function restoreView() {
+  viewReady = false;
+  showPanel();
+  const params = new URLSearchParams(location.hash.slice(1));
+  const read = name => params.get(name) || "";
+  el("map-layer").value = read("layer");
+  if (!activeFamily()) el("map-layer").value = "administrative";
+  el("comparison-layer").value = read("compare");
+  if (!el("comparison-layer").value) el("comparison-layer").value = "";
+  el("edition").value = "";
+  const coords = read("view").split(",");
+  const [lat, lon, zoom] = coords.map(Number);
+  const valid = coords.length === 3 && coords.every(v => v.trim() && Number.isFinite(Number(v))) &&
+    Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && zoom >= 1 && zoom <= 22;
+  const options = {scheme: read("scheme"), selection: read("selection"), edition: read("edition"),
+    viewport: valid ? [lat, lon, zoom] : null, replace: true};
+  const scope = ["province", "region", "city", "area"].map(read);
+  if (scope.every(id => !id || (byId.has(id) && byId.get(id).lifecycle_status !== "superseded"))) {
+    const restored = navigate(...scope, !valid, options);
+    if (restored) return restored;
+  }
+  el("map-layer").value = "administrative";
+  el("comparison-layer").value = "";
+  return navigate("", "", "", "", true, {replace: true});
+}
+async function copyView() {
+  // The root redirects to the current immutable site on every deployment.
+  const url = new URL("/", location.origin);
+  if (el("background").value === "none") url.searchParams.set("background", "none");
+  url.hash = viewFragment();
+  try {
+    await navigator.clipboard.writeText(url.href);
+    el("link-status").textContent = "Map link copied";
+    el("copy-link").textContent = "Copied!";
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => {
+      el("copy-link").textContent = "Copy link";
+      el("link-status").textContent = "";
+    }, 2000);
+  } catch {
+    el("manual-link").hidden = false;
+    const input = el("manual-link").querySelector("input");
+    input.value = url.href;
+    input.select();
+  }
+}
+async function refresh(fit = false, options = {}) {
+  const request = ++selectionGeneration;
+  viewReady = false;
+  el("copy-link").disabled = true;
   clearTimeout(searchTimer);
+  searchTimer = null;
   shown = 100; selected = null;
   showDetails(byId.get(locationState.area || locationState.city || locationState.region || locationState.province));
   renderNavigation(); coverageNote(); renderResults();
-  return showMap(fit);
+  await showMap(fit);
+  if (request !== selectionGeneration) return;
+  const row = options.selection && currentRows().find(r => r.id === options.selection);
+  if (row && !hasChildren(row)) selectRow(row, !options.viewport && !options.keepView);
+  if (options.viewport) {
+    const [lat, lon, zoom] = options.viewport;
+    map.setView([lat, lon], zoom, {animate: false});
+  }
+  saveView(options.replace);
 }
-function navigate(province = "", region = "", city = "", area = "", fit = true, schemeToShow = "") {
+function navigate(province = "", region = "", city = "", area = "", fit = true, options = {}) {
   if (activeFamily() !== "administrative") { region = ""; area = ""; if (activeFamily() !== "municipal") city = ""; }
   if (province && byId.get(province)?.level !== "province") return;
   if (region && (byId.get(region)?.level !== "region" || byId.get(region).province !== province)) return;
@@ -693,6 +787,10 @@ function navigate(province = "", region = "", city = "", area = "", fit = true, 
   locationState = {province, region, city, area};
   updateMunicipalAuthorities();
   updateEditions();
+  if (options.edition && activeFamily() !== "administrative") {
+    if (![...el("edition").options].some(o => o.value === options.edition)) return;
+    el("edition").value = options.edition;
+  }
   const children = activeFamily() === "administrative" && city && !area ? cityChildren.get(city) || [] : [];
   const schemes = [...new Set(children.map(r => r.scheme || "default"))].sort((a, b) =>
     a === "former_municipality" ? -1 : b === "former_municipality" ? 1 : a.localeCompare(b));
@@ -704,10 +802,10 @@ function navigate(province = "", region = "", city = "", area = "", fit = true, 
       el("city-scheme").append(new Option(areaCounts(rows), scheme));
     }
   }
-  if (schemes.length > 1 && schemes.includes(schemeToShow)) el("city-scheme").value = schemeToShow;
+  if (schemes.length > 1 && schemes.includes(options.scheme)) el("city-scheme").value = options.scheme;
   el("province").value = province;
   el("search").value = ""; el("issues-only").checked = false;
-  const refreshed = refresh(fit);
+  const refreshed = refresh(fit, options);
   el("results").closest("aside").scrollTop = 0;
   return refreshed;
 }
@@ -830,7 +928,7 @@ async function start() {
   });
   el("map-layer").addEventListener("change", () => { el("edition").value = ""; navigate(locationState.province, "", "", "", false); });
   el("edition").addEventListener("change", () => refresh());
-  el("comparison-layer").addEventListener("change", () => showMap());
+  el("comparison-layer").addEventListener("change", () => refresh(false, {selection: selected, keepView: true}));
   el("retry-boundaries").addEventListener("click", () => showMap());
   el("search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => refresh(), 150); });
   el("issues-only").addEventListener("change", () => refresh());
@@ -839,6 +937,9 @@ async function start() {
   el("more").addEventListener("click", () => { shown += 100; renderResults(); });
   el("back").addEventListener("click", () => locationState.area ? navigate(locationState.province, locationState.region, locationState.city) : locationState.city ? navigate(locationState.province, locationState.region) : navigate(locationState.region ? locationState.province : ""));
   setupFinder();
-  await refresh(true);
+  el("copy-link").addEventListener("click", copyView);
+  map.on("moveend", () => { if (viewReady) saveView(true); });
+  window.addEventListener("popstate", restoreView);
+  await restoreView();
 }
 start().catch(error => { el("result-count").textContent = `Catalogue load failed: ${error.message}`; console.error(error); });

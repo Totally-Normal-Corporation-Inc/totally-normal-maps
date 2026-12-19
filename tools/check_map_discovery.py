@@ -1,5 +1,8 @@
 """Offline explorer checks with actual browser assets and synthetic geography."""
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 import os
+import re
+from threading import Thread
 from pathlib import Path
 from urllib.parse import urlsplit
 
@@ -8,7 +11,6 @@ from playwright.sync_api import expect, sync_playwright
 from totally_normal_maps.web_security import MAP_CSP
 
 ROOT = Path(__file__).resolve().parents[1] / 'totally_normal_maps'
-ORIGIN = 'http://127.0.0.1:9010'
 SITE = '/maps/test-release/index.html'
 
 
@@ -51,7 +53,30 @@ def fixture():
             'city-areas-24.geojson': collection(west, east, other), 'municipal-24.geojson': collection(ward)}
 
 
-def check(browser):
+class Site(BaseHTTPRequestHandler):
+    # Redirects must come from a real origin. Playwright does not intercept
+    # the second navigation after fulfilling a redirect with page.route.
+    def log_message(self, *args):
+        pass
+
+    def do_GET(self):
+        url = urlsplit(self.path)
+        if url.path == '/':
+            self.send_response(307)
+            suffix = '?background=none' if url.query == 'background=none' else ''
+            self.send_header('Location', SITE + suffix)
+            self.end_headers()
+        elif url.path == SITE:
+            self.send_response(200)
+            self.send_header('Content-Type', 'text/html; charset=utf-8')
+            self.send_header('Content-Security-Policy', MAP_CSP)
+            self.end_headers()
+            self.wfile.write((ROOT / 'web/index.html').read_bytes())
+        else:
+            self.send_error(404)
+
+
+def check(browser, origin):
     page = browser.new_page(viewport={'width': 1220, 'height': 900})
     page.set_default_timeout(5000)
     assets, errors = fixture(), []
@@ -61,12 +86,14 @@ def check(browser):
     def route(req):
         url = urlsplit(req.request.url)
         name = url.path.split('/')[-1]
-        if not req.request.url.startswith(ORIGIN + '/'):
+        if not req.request.url.startswith(origin + '/'):
             errors.append('External request to ' + str(url.hostname))
             return req.abort()
+        if url.path in ('/', SITE):
+            return req.continue_()
         if name in assets:
             return req.fulfill(json=assets[name])
-        if name in ('index.html', 'preview.js', 'preview.css'):
+        if name in ('preview.js', 'preview.css'):
             return req.fulfill(path=ROOT / 'web' / name, headers={'Content-Security-Policy': MAP_CSP})
         if name in ('leaflet.js', 'leaflet.css'):
             return req.fulfill(path=ROOT / 'vendor/leaflet' / name)
@@ -76,7 +103,7 @@ def check(browser):
         return req.fulfill(status=404)
 
     page.route('**/*', route)
-    page.goto(ORIGIN + SITE + '?background=none')
+    page.goto(origin + SITE + '?background=none')
     field = page.locator('#find-area')
     expect(field).to_be_enabled()
     field.fill('aylmer ouest')
@@ -87,6 +114,15 @@ def check(browser):
     expect(page.locator('#city-scheme')).to_have_value('sector')
     expect(page.locator('#map path[data-area-id="west"]')).to_have_count(1)
     expect(page.locator('#breadcrumbs')).to_contain_text('Outaouais')
+    # Choose a leaf in the same event loop turn as the filter input.
+    page.evaluate("""() => {
+        document.getElementById('search').value = 'Hull';
+        document.getElementById('search').dispatchEvent(new Event('input'));
+        document.querySelector('#results [data-area-id="east"]').click();
+    }""")
+    expect(page.locator('#selection h2')).to_have_text('Hull')
+    expect(page.locator('#map path[data-area-id]')).to_have_count(1)
+    assert page.evaluate('searchTimer === null && location.hash.includes("selection=east")')
     expect(page.locator('#municipal-authority option')).to_have_count(0)
     expect(page.locator('#edition option')).to_have_count(0)
     field.fill('central ward')
@@ -107,6 +143,16 @@ def check(browser):
     expect(page.locator('#suggestions')).to_have_text('No matching areas')
     field.press('Escape')
     expect(page.locator('#suggestions')).to_be_hidden()
+    for width, height in ((844, 390), (320, 568)):
+        page.set_viewport_size({'width': width, 'height': height})
+        field.fill('Aylmer')
+        field.press('Enter')
+        expect(page.locator('#selection h2')).to_have_text('Aylmer')
+        expect(page.locator('#map')).to_be_in_viewport(ratio=0.80)
+        assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
+        field.fill('Chelsea')
+        field.press('Enter')
+        expect(page.locator('#selection h2')).to_have_text('Chelsea')
     page.set_viewport_size({'width': 390, 'height': 844})
     expect(page.locator('#map')).to_have_css('width', '390px')
     field.fill('Aylmer')
@@ -126,6 +172,34 @@ def check(browser):
     expect(page.locator('#selection h2')).to_have_text('Hull')
     expect(page.locator('#browse')).to_be_hidden()
     expect(page.locator('#map')).to_be_in_viewport(ratio=0.95)
+    page.go_back()
+    expect(page.locator('#selection h2')).to_have_text('Aylmer')
+    page.go_forward()
+    expect(page.locator('#selection h2')).to_have_text('Hull')
+    page.evaluate('map.setView([45.46, -75.67], 11.5, {animate:false})')
+    page.evaluate('Object.defineProperty(navigator, "clipboard", {value: undefined})')
+    page.locator('#copy-link').click()
+    link = page.locator('#manual-link input').input_value()
+    assert link.startswith(origin + '/?background=none#') and 'selection=east' in link
+    assert 'nonexistent' not in link and '/maps/' not in link
+    page.goto(link)
+    expect(page.locator('#selection h2')).to_have_text('Hull')
+    expect(page.locator('#city-scheme')).to_have_value('sector')
+    assert page.evaluate('map.getZoom() === 11.5 && Math.abs(map.getCenter().lat - 45.46) < 0.001')
+    page.set_viewport_size({'width': 1220, 'height': 900})
+    field.fill('central ward')
+    field.press('Enter')
+    expect(page.locator('#selection h2')).to_have_text('Central ward')
+    page.locator('#edition').select_option('edition')
+    page.locator('#comparison-layer').select_option('administrative')
+    expect(page).to_have_url(re.compile('compare=administrative'))
+    page.reload()
+    expect(page.locator('#edition')).to_have_value('edition')
+    expect(page.locator('#comparison-layer')).to_have_value('administrative')
+    expect(page.locator('#municipal-authority')).to_have_value('city')
+    page.evaluate('location.hash = "city=stale&view=90,NaN,99"')
+    expect(page.locator('#selection h2')).to_have_text('Explore Canada')
+    expect(page.locator('#copy-link')).to_be_enabled()
     assert not errors, errors
     page.close()
 
@@ -133,6 +207,11 @@ def check(browser):
 if __name__ == '__main__':
     with sync_playwright() as playwright:
         browser = playwright.chromium.launch(executable_path=os.environ.get('MAPS_CHROMIUM', '/usr/bin/chromium'))
-        check(browser)
+        with ThreadingHTTPServer(('127.0.0.1', 0), Site) as server:
+            Thread(target=server.serve_forever, daemon=True).start()
+            try:
+                check(browser, f'http://127.0.0.1:{server.server_port}')
+            finally:
+                server.shutdown()
         browser.close()
     print('Offline explorer checks passed.')

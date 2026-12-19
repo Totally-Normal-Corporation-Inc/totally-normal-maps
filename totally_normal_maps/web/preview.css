@@ -50,3 +50,9 @@ footer{display:block}footer>p{margin-bottom:8px}footer summary{cursor:pointer;fo
   .gx-fgrid>*{min-width:0}
   footer{overflow-wrap:anywhere}
 }
+
+.location-bar{display:flex;align-items:center;gap:6px;padding-right:12px;border-bottom:1px solid var(--line)}
+.location-bar #breadcrumbs{border-bottom:0;flex:1;min-width:0}
+#copy-link{flex:none;color:var(--accent);min-height:36px}
+#manual-link{padding:10px 14px}
+#manual-link input{width:100%;padding:8px}
