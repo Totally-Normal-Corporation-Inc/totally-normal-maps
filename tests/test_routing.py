@@ -113,6 +113,9 @@ class RoutingTests(unittest.TestCase):
                     ("/route", {"destinations": [{"lat": 49.28, "lon": -123.12}]}, 422),
                     ("/route", {"costing": "auto"}, 422),
                     ("/route", {"depart_at": "2027-02-30T00:00"}, 422),
+                    ("/matrix", {"depart_at": "2027-02-30T00:00"}, 422),
+                    ("/matrix", {"depart_at": "2027-07-10T10:00Z"}, 422),
+                    ("/matrix", {"depart_at": "2027-07-10T25:01"}, 422),
                     ("/route", {"name": "x"*5000}, 413)]:
                 response = client.post(path, json={**TRIP, **opts}, headers=HEADERS)
                 self.assertEqual(response.status_code, expected)
@@ -123,6 +126,34 @@ class RoutingTests(unittest.TestCase):
                     self.assertEqual(response.json()["result"]["language"], "fr")
                 else:
                     self.assertEqual(response.json()["result"]["sources_to_targets"][0][0]["time"], 700)
+
+    def test_matrix_preserves_planned_departure_for_every_destination(self):
+        class Closed(RuntimeError):
+            code = 442
+
+        calls = []
+        def route(options):
+            calls.append(options)
+            if options["locations"][1]["lat"] == 45.44:
+                raise Closed()
+            return {"trip": {"summary": {"time": 320, "length": 1.2}}}
+
+        depart = "2027-07-10T10:00"
+        targets = [{"lat": lat, "lon": -75.71} for lat in (45.43, 45.44, 45.45, 45.46, 45.47)]
+        with TestClient(api.create_app(SimpleNamespace(route=route), PIN, TOKEN)) as client:
+            for mode in ("bicycle", "pedestrian"):
+                calls.clear()
+                body = {**TRIP, "mode": mode, "depart_at": depart, "destinations": targets}
+                response = client.post("/matrix", json=body, headers=HEADERS).raise_for_status()
+                cells, = response.json()["result"]["sources_to_targets"]
+                self.assertEqual([c["to_index"] for c in cells], list(range(5)))
+                self.assertEqual([c["time"] for c in cells], [320, None, 320, 320, 320])
+                self.assertIsNone(cells[1]["distance"])
+                self.assertEqual([q["locations"][1] for q in calls], targets)
+                for query in calls:
+                    self.assertEqual(query["costing"], mode)
+                    self.assertEqual(query["directions_type"], "none")
+                    self.assertEqual(query["date_time"], {"type": 1, "value": depart})
 
     def test_seasonal_gap_applies_to_nearby_and_only_that_destination(self):
         class Closed(RuntimeError):
