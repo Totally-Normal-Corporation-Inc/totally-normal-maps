@@ -32,11 +32,21 @@ const coverageLabel = status => ({included: "Wards available", reference: "Refer
 function updateMunicipalAuthorities() {
   const control = el("municipal-authority");
   el("municipal-control").hidden = activeFamily() !== "municipal";
-  control.replaceChildren(new Option("All available local boundaries", ""));
-  const rows = Object.values(municipalCoverage()).filter(r => !locationState.province || r.province === locationState.province)
-    .sort((a,b) => a.name.localeCompare(b.name) || a.authority_id.localeCompare(b.authority_id));
-  for (const r of rows) control.append(new Option(`${r.name} · ${byId.get(r.province).code} · ${coverageLabel(r.status)}`, r.authority_id));
-  control.value = locationState.city;
+  if (el("municipal-control").hidden) return;
+  const {province, city} = locationState;
+  // The coverage inventory is immutable for the lifetime of this page.
+  if (control.dataset.province !== province) {
+    const rows = Object.values(municipalCoverage()).filter(r => !province || r.province === province)
+      .sort((a, b) => a.name.localeCompare(b.name) || a.authority_id.localeCompare(b.authority_id));
+    const options = document.createDocumentFragment();
+    options.append(new Option("All available local boundaries", ""));
+    for (const r of rows) {
+      options.append(new Option(`${r.name} · ${byId.get(r.province).code} · ${coverageLabel(r.status)}`, r.authority_id));
+    }
+    control.replaceChildren(options);
+    control.dataset.province = province;
+  }
+  control.value = city;
 }
 function electoralRows(family, province = locationState.province, edition = "") {
   const chosen = new Set(electoralEditions().filter(e => e.layer === family &&
@@ -45,6 +55,11 @@ function electoralRows(family, province = locationState.province, edition = "") 
     (family !== "municipal" || activeFamily() !== "municipal" || !locationState.city || r.authority_id === locationState.city));
 }
 function updateEditions() {
+  const family = activeFamily();
+  for (const option of el("comparison-layer").options) option.disabled = option.value === family;
+  if (el("comparison-layer").value === family) el("comparison-layer").value = "";
+  el("edition-control").hidden = family === "administrative";
+  if (el("edition-control").hidden) return;
   const old = el("edition").value;
   const choices = electoralEditions().filter(e => e.layer === activeFamily() &&
     (!locationState.province || e.provinces.includes(locationState.province)) &&
@@ -52,9 +67,6 @@ function updateEditions() {
   el("edition").replaceChildren(new Option(activeFamily() === "municipal" ? "Latest available · per local authority" : "Default editions · per province", ""));
   for (const e of choices) el("edition").append(new Option(`${e.label} · ${e.status}`, e.id));
   if (choices.some(e => e.id === old)) el("edition").value = old;
-  el("edition-control").hidden = activeFamily() === "administrative";
-  for (const option of el("comparison-layer").options) option.disabled = option.value === activeFamily();
-  if (el("comparison-layer").value === activeFamily()) el("comparison-layer").value = "";
 }
 function comparisonRows() {
   const family = el("comparison-layer").value, p = locationState.province;
