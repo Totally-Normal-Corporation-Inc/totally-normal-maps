@@ -8,6 +8,21 @@ before calling it. Existing point, batch, catalogue and boundary contracts remai
 unchanged. This document describes the implementation; deployment is a separate
 release action. Check the selected deployment's `/openapi.json` for availability.
 
+## Compact ID pages
+
+For bulk discovery in Canada or the US, add `"representation": "ids"` to the
+POST body. Omit `limit` for up to 1,000 sorted identifiers in one calculation,
+or set it to 1–1,000. The result replaces `items` with a flat `ids` array.
+The echoed query still identifies the requested level and layer. A 400-place
+circle fits in one default compact page. When `next_offset` is non-null,
+repeat the representation, limit and version preconditions on subsequent
+pages. Each continuation recomputes membership. No coordinate cache is used.
+
+Coverage, error handling, calculation revisions and the 128 KiB response
+budget are unchanged. A coverage error never returns a partial ID page.
+The default request and pagination rules below apply when the representation
+field is omitted.
+
 ## Request and pagination
 
 ```http

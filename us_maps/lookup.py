@@ -8,7 +8,7 @@ from typing import Literal
 import shapely
 
 from totally_normal_maps.catalogue import geometry_issue, read_json
-from totally_normal_maps.circle import (Budget, CircleInput, CirclePredicate, CircleQuery, CircleUnavailable,
+from totally_normal_maps.circle import (Budget, CircleInput, CircleIDsInput, CirclePredicate, CircleQuery, CircleUnavailable,
                                        circle_page, polygon_parts)
 from totally_normal_maps.display_packages import file_signature
 from .assignment_changes import comparison
@@ -28,8 +28,9 @@ class PlaceQuery(CircleQuery):
 class PlaceCircle(PlaceQuery, CircleInput):
     """US place selection with the shared circle pagination bounds."""
 
-    def query(self):
-        return self.model_dump(exclude={"offset", "limit"})
+
+class PlaceIDsCircle(PlaceQuery, CircleIDsInput):
+    """The same coverage calculation with a larger ID-only page."""
 
 
 class Incomplete(Exception):

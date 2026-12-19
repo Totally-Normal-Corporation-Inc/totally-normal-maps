@@ -93,6 +93,29 @@ class LookupTests(unittest.TestCase):
             self.assertEqual(r.json()["reason"], "outside_pilot_coverage")
             self.assertNotIn("items", r.json())
 
+    def test_compact_circle_ids_share_coverage_and_pin_rules(self):
+        self.start()
+        def compact(**options):
+            return self.reach(-76, 37.4, representation="ids", **options)
+
+        response = compact()
+        page = response.raise_for_status().json()
+        self.assertEqual(page["ids"], ["us-place-5100001", "us-place-5100002"])
+        self.assertEqual(page["query"], self.reach(-76, 37.4).json()["query"])
+        self.assertEqual((page["limit"], page["next_offset"]), (1000, None))
+        self.assertEqual(response.headers["cache-control"], "no-store")
+        self.assertNotIn("items", page)
+        self.assertEqual(compact(limit=1001).status_code, 422)
+        self.assertEqual(compact(limit=1).json()["next_offset"], 1)
+        self.assertEqual(compact(offset=1).status_code, 428)
+        self.assertEqual(compact(offset=1, headers={"If-Match": self.pin}).json()["ids"], page["ids"][1:])
+        self.assertEqual(compact(headers={"If-Circle-Revision": "2"}).status_code, 412)
+        gap = self.reach(-79, 37.4, representation="ids")
+        self.assertEqual(gap.status_code, 409)
+        self.assertNotIn("ids", gap.json())
+        with patch("us_maps.api.MAX_RESPONSE_BYTES", 10):
+            self.assertEqual(compact().status_code, 503)
+
     def test_footprint_boundary_and_hole_when_envelope_protrudes(self):
         self.start()
         # A corner of the envelope cuts the diagonal, but the disk stays within.

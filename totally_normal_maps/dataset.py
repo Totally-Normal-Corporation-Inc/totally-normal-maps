@@ -4,22 +4,17 @@ from contextlib import closing
 import json
 import math
 import sqlite3
-import unicodedata
 
 import shapely
 from shapely.geometry import Point, box, mapping, shape
 from shapely.strtree import STRtree
 
+from .area_search import NameIndex, normalize
 from .catalogue import CatalogueError, PROVINCES, geometry_issue, read_json
 from .releases import MAX_FILE_BYTES, checked_release, source_metadata
 from .jurisdiction_migrations import load_migrations
 from .layers import LAYERS, load_electoral, selected_editions, selection_coverage, in_layer, layer_inventory
 from .municipal_elections import load_municipal, lookup_coverage, layer_coverage
-
-
-def normalize(value):
-    return ''.join(c for c in unicodedata.normalize('NFKD', value.casefold())
-                   if not unicodedata.combining(c))
 
 
 class Dataset:
@@ -154,6 +149,8 @@ class Dataset:
         self.ordered = sorted(self.areas, key=lambda uid: (normalize(self.areas[uid]['name']), uid))
         self.search_text = {uid: normalize(' '.join([r['name'], uid, r['source_id'], r.get('code', ''), r.get('authority_name', ''), *r['aliases']]))
                             for uid, r in self.areas.items()}
+        self.name_index = NameIndex(self.areas, {'ca-' + code.lower(): (code, name)
+                                                for code, name in PROVINCES.values()})
         self.load_displays()
         self.geometry_ids = sorted(uid for uid in self.geometries if self.areas[uid].get('lifecycle_status') != 'superseded')
         self.tree = STRtree([self.geometries[uid] for uid in self.geometry_ids])
@@ -393,7 +390,9 @@ class Dataset:
         for uid, area in self.areas.items():
             area['display_available'] = uid in self.displays
 
-    def page(self, *, parent_id=None, level=None, query=None, offset=0, limit=100, include_historical=False, layer='administrative', editions=None, within_id=None):
+    def page(self, *, parent_id=None, level=None, query=None, offset=0, limit=100,
+             include_historical=False, layer='administrative', editions=None, within_id=None,
+             search_mode='catalogue'):
         if parent_id is not None and parent_id not in self.areas:
             raise KeyError(parent_id)
         selected = ([uid for uid in self.ordered if self.areas[uid]['parent_id'] == parent_id]
@@ -406,7 +405,9 @@ class Dataset:
                     and (include_historical or self.areas[uid].get('lifecycle_status') != 'superseded')
                     and in_layer(self.areas[uid], layer, chosen)
                     and (within_id is None or within_id in {a['id'] for a in self.ancestors(uid)})
-                    and (not term or term in self.search_text[uid])]
+                    and (not term or search_mode == 'ranked' or term in self.search_text[uid])]
+        if query and search_mode == 'ranked':
+            selected = self.name_index.ranked(selected, query)
         return {'dataset_version': self.version, 'total': len(selected), 'offset': offset, 'limit': limit,
                 'next_offset': offset + limit if offset + limit < len(selected) else None,
                 'items': [self.areas[uid] for uid in selected[offset:offset+limit]]}
@@ -429,11 +430,28 @@ class Dataset:
         editions = {} if editions is None else editions
         if not isinstance(editions, dict): raise CatalogueError('Expected an edition map keyed by layer.')
         if set(editions) - set(requested): raise CatalogueError('Edition supplied for an unrequested layer.')
-        results = {layer: self._lookup_layer(longitude, latitude, layer, editions.get(layer)) for layer in requested}
+        choices = {layer: selected_editions(self, layer, editions.get(layer)) for layer in requested}
+        if (type(longitude) not in (float, int) or type(latitude) not in (float, int)
+                or not math.isfinite(longitude) or not math.isfinite(latitude)
+                or abs(longitude) > 180 or abs(latitude) > 90):
+            raise CatalogueError('Expected finite WGS84 longitude/latitude in range.')
+        # Both indexes span every layer. Reuse hits only within this one lookup.
+        point = Point(longitude, latitude)
+        hits = sorted(self.geometry_ids[int(i)] for i in self.tree.query(point, predicate='covered_by'))
+        pending_hits = sorted(self.pending_ids[int(i)] for i in self.pending_tree.query(point, predicate='covered_by'))
+        results = {layer: self._lookup_layer(longitude, latitude, point, hits, pending_hits,
+                                             layer, chosen, explicit=editions.get(layer) is not None)
+                   for layer, chosen in choices.items()}
         if len(requested) == 1 and requested[0] == 'administrative': return results['administrative']
         statuses = {r['status'] for r in results.values()}
         status = next((s for s in ('review_required', 'ambiguous', 'matched', 'no_match') if s in statuses))
-        matches = {m['id']: m for result in results.values() for m in result['matches']}
+        # A municipality can be both a direct match and a ward's ancestor.
+        # Keep the strongest evidence regardless of the requested layer order.
+        matches = {}
+        for result in results.values():
+            for match in result['matches']:
+                if match['id'] not in matches or match['match_basis'] == 'geometry':
+                    matches[match['id']] = match
         return {'dataset_version': self.version, 'qualification': 'review_required',
                 'longitude': longitude, 'latitude': latitude, 'status': status,
                 'ambiguous': any(r['ambiguous'] for r in results.values()), 'matches': list(matches.values()),
@@ -442,19 +460,11 @@ class Dataset:
                 'hierarchy_geometry_disagreements': [d for r in results.values() for d in r['hierarchy_geometry_disagreements']],
                 'layers': results}
 
-    def _lookup_layer(self, longitude, latitude, layer, editions):
-        chosen = selected_editions(self, layer, editions)
+    def _lookup_layer(self, longitude, latitude, point, hits, pending_hits, layer, chosen, *, explicit):
         accepts = lambda uid: (in_layer(self.areas[uid], layer, chosen) and
                                (layer != 'municipal' or self.areas[uid].get('layer') == 'municipal'))
-        if (type(longitude) not in (float, int) or type(latitude) not in (float, int)
-                or not math.isfinite(longitude) or not math.isfinite(latitude)
-                or abs(longitude) > 180 or abs(latitude) > 90):
-            raise CatalogueError('Expected finite WGS84 longitude/latitude in range.')
-        point = Point(longitude, latitude)
-        direct = sorted(self.geometry_ids[int(i)] for i in self.tree.query(point, predicate='covered_by'))
-        pending = sorted(self.pending_ids[int(i)] for i in self.pending_tree.query(point, predicate='covered_by'))
-        direct = [uid for uid in direct if accepts(uid)]
-        pending = [uid for uid in pending if accepts(uid)]
+        direct = [uid for uid in hits if accepts(uid)]
+        pending = [uid for uid in pending_hits if accepts(uid)]
         unknown = [uid for uid in self.unknown_ids if accepts(uid)]
         related, disagreements = set(direct), []
         for uid in direct:
@@ -474,12 +484,12 @@ class Dataset:
         ambiguous = any(n > 1 for n in counts.values())
         status = ('review_required' if pending or unknown or disagreements else
                   'ambiguous' if ambiguous else 'matched' if direct else 'no_match')
-        coverage = (layer_coverage(self,chosen,explicit=editions is not None) if layer == 'municipal' else
-                    selection_coverage(self.editions, self.edition_coverage, chosen, explicit=editions is not None)
+        coverage = (layer_coverage(self, chosen, explicit=explicit) if layer == 'municipal' else
+                    selection_coverage(self.editions, self.edition_coverage, chosen, explicit=explicit)
                     if layer != 'administrative' else {})
         municipal_coverage = []
         if layer == 'municipal':
-            municipal_coverage, uncertain = lookup_coverage(self,point,chosen,direct,explicit=editions is not None)
+            municipal_coverage, uncertain = lookup_coverage(self, hits, chosen, direct, explicit=explicit)
             if uncertain: status = 'review_required'
         if layer in {'federal','provincial'} and not direct and any(c['status'] in {'partial', 'unavailable'} for c in coverage.values()):
             status = 'review_required'

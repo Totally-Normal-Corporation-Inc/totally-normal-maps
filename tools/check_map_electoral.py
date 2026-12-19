@@ -78,6 +78,7 @@ def check(url, output):
         page.set_viewport_size({'width':390,'height':844})
         assert page.evaluate('document.documentElement.scrollWidth <= innerWidth')
         page.screenshot(path=str(output/'electoral-mobile.png'), full_page=True)
+        page.locator('[aria-controls="browse"]').click()
         page.locator('#map-layer').select_option('administrative')
         expect(page.locator('#map-status')).to_contain_text('17 regions')
         page.locator('#results [data-area-id="ca-qc-ra-07"]').click()

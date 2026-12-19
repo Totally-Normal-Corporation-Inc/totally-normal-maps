@@ -69,6 +69,26 @@ class APITests(unittest.TestCase):
         self.assertEqual(page['next_offset'], 5)
         self.assertEqual(self.client.get('/v1/areas/not-an-area/children').status_code, 404)
 
+    def test_ranked_search_honours_scope_punctuation_and_explicit_ids(self):
+        def find(query, **params):
+            response = self.client.get('/v1/areas', params=dict(q=query, search_mode='ranked', **params))
+            return [r['id'] for r in response.raise_for_status().json()['items']]
+
+        self.assertEqual(find('Gâtineau, QC'), ['ca-csd-2401001'])
+        self.assertEqual(find('Gatineau Quebec', within_id='ca-on'), [])
+        self.assertEqual(find('Test-region'), ['ca-qc-test-region'])
+        self.assertEqual(find('ca-csd-2401001'), ['ca-csd-2401001'])
+        self.assertEqual(find('2401001'), ['ca-csd-2401001'])
+        self.assertEqual(find('ca', level='municipality'), [])
+        self.assertEqual(find('---'), [])
+        self.assertEqual(find('sample', limit=2, offset=2), find('sample')[2:4])
+
+    def test_ranked_buckets_keep_catalogue_order_within_ties(self):
+        from totally_normal_maps.area_search import NameIndex
+        rows = {'a': {'name': 'Mont-Saint-Jean'}, 'b': {'name': 'Saint-Jean-sur-Richelieu'},
+                'c': {'name': 'Saint-Jean'}, 'd': {'name': 'Saint Jeanville'}}
+        self.assertEqual(NameIndex(rows, {}).ranked(rows, 'saint   jean'), ['c', 'b', 'd', 'a'])
+
     def test_boundaries_are_geojson_and_distinguish_display_from_assignment(self):
         result = self.client.get('/v1/areas/ca-csd-2401001/boundary')
         self.assertEqual(result.headers['content-type'], 'application/geo+json')

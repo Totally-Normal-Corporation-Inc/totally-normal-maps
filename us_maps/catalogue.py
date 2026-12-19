@@ -7,7 +7,7 @@ from typing import Generic, Literal, TypeVar
 
 from pydantic import BaseModel
 
-from totally_normal_maps.dataset import normalize
+from totally_normal_maps.area_search import NameIndex, normalize
 from totally_normal_maps.display_packages import PackageError
 from totally_normal_maps.population import digest, encoded
 from .display import GROUP_ID
@@ -16,6 +16,15 @@ Level = Literal["state", "county", "place"]
 GroupKind = Literal["metropolitan", "micropolitan", "curated"]
 T = TypeVar("T")
 PAGE_BYTES = 256 * 1024
+
+# State FIPS codes are stable across the supported Census editions.
+POSTAL = dict(pair.split(':') for pair in """
+01:AL 02:AK 04:AZ 05:AR 06:CA 08:CO 09:CT 10:DE 11:DC 12:FL 13:GA 15:HI
+16:ID 17:IL 18:IN 19:IA 20:KS 21:KY 22:LA 23:ME 24:MD 25:MA 26:MI 27:MN
+28:MS 29:MO 30:MT 31:NE 32:NV 33:NH 34:NJ 35:NM 36:NY 37:NC 38:ND 39:OH
+40:OK 41:OR 42:PA 44:RI 45:SC 46:SD 47:TN 48:TX 49:UT 50:VT 51:VA 53:WA
+54:WV 55:WI 56:WY
+""".split())
 
 
 class Area(BaseModel):
@@ -115,6 +124,10 @@ class USCatalogue:
                 for group in area["cbsa_ids"]:
                     group_places[group].append(uid)
 
+        self.name_index = NameIndex(self.areas, {
+            uid: (area["name"], POSTAL.get(uid.removeprefix("us-state-")))
+            for uid, area in self.areas.items() if area["level"] == "state"
+        })
         self.groups = {}
         for code, members in group_counties.items():
             uid = "us-cbsa-" + code
@@ -155,7 +168,10 @@ class USCatalogue:
                 members.update(group["county_ids"])
         elif within:
             self.area(within)
-        term = normalize(query or "").strip()
+        # Validate the scope even if ranked search can skip reading candidates.
+        return self._matching_area_ids(normalize(query or "").strip(), level, kind, parent, within, members)
+
+    def _matching_area_ids(self, term, level, kind, parent, within, members):
         for uid in self.area_order:
             a = self.areas[uid]
             if (level and a["level"] != level) or (kind and a["kind"] != kind):

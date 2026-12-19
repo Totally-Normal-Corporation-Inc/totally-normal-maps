@@ -54,6 +54,7 @@ def check(url,output):
         page.locator('#municipal-authority').select_option('6001003')
         expect(page.locator('#coverage-note')).to_contain_text('Not yet verified')
         page.set_viewport_size({'width':390,'height':844})
+        page.locator('[aria-controls="browse"]').click()
         page.locator('#province').select_option('24');page.locator('#municipal-authority').select_option('2466023')
         expect(page.locator('#map-status')).to_contain_text('58 electoral districts')
         page.screenshot(path=str(output/'municipal-mobile.png'),full_page=True)

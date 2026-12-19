@@ -4,6 +4,10 @@ The national release covers the 50 states and the District of Columbia. The auth
 
 Puerto Rico, American Samoa, Guam, the Northern Mariana Islands, the US Virgin Islands and the US Minor Outlying Islands are outside this edition. Adding territories requires a separate review of their place and county equivalents and coordinate operations. A point outside the footprint, or a circle extending into unsupported land or water, returns HTTP 409 with `coverage_incomplete`, reason `outside_pilot_coverage`, and no results. The historical reason code refers to the active release’s footprint. Cross-state circles wholly inside the footprint return paginated places under US calculation revision 1. The display capability continues to list its five supported DC-area selections. [Point, reach and display contracts](US_PILOT_CONTRACT.md)
 
+For radius searches, the [compact circle option](CIRCLE_API.md#compact-id-pages)
+returns up to 1,000 place IDs per calculation. The US query uses `layer=census`
+and `level=place`, with US calculation revision 1.
+
 ## Search places and metro areas
 
 The pinned 2026 national release lists **32,071 Census places** (19,514 incorporated places and 12,557 census-designated places), **387 metropolitan areas**, and **538 micropolitan areas**. The catalogue also lists one curated display group. The offline acceptance command below reconciles every published place and statistical group with the national database.
@@ -35,6 +39,15 @@ python tools/prepare_us_cbsa.py .local/us-national/2026_Gaz_cbsa_national.zip .l
 cmp .local/us-national/cbsa-rebuilt.tsv us_maps/cbsa-2026.tsv
 python -m us_maps.acceptance .local/us-national/candidate --catalogues
 ```
+
+### Interactive place search
+
+Use `/us/v1/areas?level=place&search_mode=ranked&q=Portland%2C%20OR`
+for exact, prefix and substring name matches in that order. State names
+and postal abbreviations can qualify a place. Accents and punctuation fold
+to comparable words. Only complete IDs match in ranked mode. Filters apply
+before ranking and ties use catalogue order. Repeat the same mode and query
+when paging. Exports can keep the default `catalogue` mode.
 
 ## Verify or export state and place assignments
 

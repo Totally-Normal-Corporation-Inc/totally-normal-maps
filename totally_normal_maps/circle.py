@@ -51,7 +51,23 @@ class CircleInput(CircleQuery):
     limit: Annotated[int, Field(strict=True, ge=1, le=100)] = 100
 
     def query(self):
-        return CircleQuery.model_validate(self.model_dump(exclude={'offset', 'limit'})).model_dump()
+        return self.model_dump(include=set(CircleQuery.model_fields))
+
+
+MAX_CIRCLE_IDS = 1000
+
+
+class CircleIDsInput(CircleInput):
+    representation: Literal['ids']
+    limit: Annotated[int, Field(strict=True, ge=1, le=MAX_CIRCLE_IDS)] = MAX_CIRCLE_IDS
+
+
+class IDPage(Model):
+    offset: int = Field(ge=0, le=100000)
+    limit: int = Field(ge=1, le=MAX_CIRCLE_IDS)
+    total: int = Field(ge=0)
+    next_offset: int | None
+    ids: list[Annotated[str, Field(min_length=1, max_length=100)]] = Field(max_length=MAX_CIRCLE_IDS)
 
 
 class CircleIdentity(Model):
@@ -79,6 +95,11 @@ class CircleResult(CircleEnvelope):
     total: int = Field(ge=0)
     next_offset: int | None
     items: list[CircleIdentity] = Field(max_length=100)
+
+
+class CircleIDsResult(CircleEnvelope, IDPage):
+    status: Literal['complete'] = 'complete'
+    coverage_complete: Literal[True] = True
 
 
 class CoverageReason(Model):
@@ -332,7 +353,8 @@ class CircleIndex:
             if c.uid not in matches and predicate.intersects(c.geometry):
                 matches.add(c.uid)
         predicate.budget.check()
-        return CircleResult(**envelope, **circle_page(matches, request, 'municipality'))
+        result_type = CircleIDsResult if isinstance(request, CircleIDsInput) else CircleResult
+        return result_type(**envelope, **circle_page(matches, request, 'municipality'))
 
 
 def circle_page(matches, request, level):
@@ -341,6 +363,8 @@ def circle_page(matches, request, level):
     if request.offset > len(ids):
         raise CatalogueError('Circle offset is beyond the complete result.')
     end = min(request.offset + request.limit, len(ids))
-    return {'offset': request.offset, 'limit': request.limit, 'total': len(ids),
-            'next_offset': end if end < len(ids) else None,
-            'items': [{'id': uid, 'level': level} for uid in ids[request.offset:end]]}
+    page = {'offset': request.offset, 'limit': request.limit, 'total': len(ids),
+            'next_offset': end if end < len(ids) else None}
+    if isinstance(request, CircleIDsInput):
+        return {**page, 'ids': ids[request.offset:end]}
+    return {**page, 'items': [{'id': uid, 'level': level} for uid in ids[request.offset:end]]}

@@ -87,6 +87,14 @@ Levels are navigation roles: `country`, `province`, `region`, `municipality`,
 `city_area`, `electoral_district`. `kind` and `source_type` retain distinctions such as territory,
 statistical municipal equivalent, regional district, arrondissement or sector.
 
+For interactive area search, use `/v1/areas?search_mode=ranked&q=Gatineau%2C%20QC`.
+This mode folds accents, punctuation and whitespace, accepts a province or
+territory suffix, and ranks exact names, aliases or identifiers before prefixes
+and other name substrings. Identifiers require an exact match. Scope and
+edition filters apply before ranking, then catalogue order breaks ties before
+pagination. Omit `search_mode` for the existing catalogue substring search.
+Keep query and mode unchanged on subsequent pages.
+
 ## Identity and hierarchy
 
 | Example | ID |
@@ -163,7 +171,9 @@ Matching uses full-resolution geometry with `covers`: exact shared boundaries ca
 match more than one area. The response includes:
 
 - `matches`: all direct areas and their ancestors; each has `match_basis` equal
-  to `geometry` or `hierarchy`.
+  to `geometry` or `hierarchy`. In a combined lookup, a direct geometry match
+  takes precedence over ancestry from any other layer. Each layer retains
+  its own match basis.
 - `direct_match_ids`: only full, validated source/derived polygons.
 - `review_candidate_ids`: unapproved candidates intersecting the point, or a
   conservative bounding box where that is the only available uncertainty evidence.

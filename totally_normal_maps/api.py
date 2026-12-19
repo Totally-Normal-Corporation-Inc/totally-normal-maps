@@ -32,7 +32,8 @@ from .area_links import LinkPage, load_links
 from .cover_catalogue import CoverCatalogue, load_catalogue
 from .dataset import Dataset
 from .population import Population, Unavailable, metadata as population_metadata, metadata_page as population_page
-from .circle import (CircleIndex, CircleInput, CircleResult, CircleIncomplete, CircleUnavailable,
+from .circle import (CircleIndex, CircleInput, CircleResult, CircleIDsInput, CircleIDsResult,
+                     CircleIncomplete, CircleUnavailable,
                      REVISION as CIRCLE_REVISION, MAX_RESPONSE_BYTES as CIRCLE_RESPONSE_BYTES)
 from .reference import (ReferenceIndex, ReferenceError, Summary, Page, CoverageItem,
                         SourceItem, EditionItem, EvidenceItem)
@@ -658,6 +659,7 @@ def create_app(settings=None):
     @app.get('/v1/areas', response_model=AreaPage, tags=['Areas'])
     def areas(request: Request, parent_id: str | None = Query(None, max_length=100),
               level: Level | None = None, q: str | None = Query(None, min_length=1, max_length=120),
+              search_mode: Literal['catalogue', 'ranked'] = 'catalogue',
               offset: int = Query(0, ge=0, le=100_000), limit: int = Query(100, ge=1, le=500),
               include_historical: bool = False, layer: Layer = 'administrative',
               edition: list[str] | None = Query(None, max_length=30),
@@ -666,7 +668,9 @@ def create_app(settings=None):
         if parent_id is not None:
             area(data, parent_id)
         if within_id is not None: area(data, within_id)
-        return population_page(data, data.page(parent_id=parent_id, level=level, query=q, offset=offset, limit=limit, include_historical=include_historical, layer=layer, editions=edition, within_id=within_id))
+        return population_page(data, data.page(parent_id=parent_id, level=level, query=q, offset=offset,
+            limit=limit, include_historical=include_historical, layer=layer, editions=edition,
+            within_id=within_id, search_mode=search_mode))
 
     @app.get('/v1/areas/boundaries', tags=['Boundaries'])
     def area_boundaries(request: Request, layer: Layer = 'administrative',
@@ -805,7 +809,7 @@ def create_app(settings=None):
         data = dataset(request)
         return {'dataset_version': data.version, 'results': [data.lookup(p.longitude, p.latitude, layers=p.layers, editions=p.editions) for p in points.points]}
 
-    @app.post('/v1/lookup/circle', response_model=CircleResult, tags=['Lookup'],
+    @app.post('/v1/lookup/circle', response_model=CircleResult | CircleIDsResult, tags=['Lookup'],
               summary='All active catalogue municipalities intersecting a WGS84 circle (maximum 128 KiB)',
               responses={401: {'description': 'Valid bearer token required'},
                          409: {'description': 'Municipal coverage cannot be established for this circle', 'model': CircleIncomplete},
@@ -814,7 +818,7 @@ def create_app(settings=None):
                          428: {'description': 'Continuation pages require a dataset If-Match precondition'},
                          429: {'description': 'Request limit reached; respect Retry-After'},
                          503: {'description': 'Circle index, computation budget or concurrency slot unavailable'}})
-    def circle_lookup(point: CircleInput, request: Request):
+    def circle_lookup(point: CircleInput | CircleIDsInput, request: Request):
         if any(len(request.headers.getlist(k)) > 1 for k in ('If-Match', 'If-Circle-Revision')):
             raise HTTPException(422, 'Repeated circle precondition header.')
         data = dataset(request)

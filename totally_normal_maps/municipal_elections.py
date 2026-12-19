@@ -215,11 +215,10 @@ def layer_coverage(data, chosen=None, *, explicit=False):
     return result
 
 
-def lookup_coverage(data, point, chosen, direct, *, explicit=False):
+def lookup_coverage(data, hits, chosen, direct, *, explicit=False):
     scopes = {data.editions[uid]['authority_id'] for uid in chosen}
     authority_ids = {data.areas[uid]['authority_id'] for uid in direct}
-    for index in data.tree.query(point, predicate='covered_by'):
-        uid = data.geometry_ids[int(index)]
+    for uid in hits:
         # A regional browsing envelope also contains incorporated towns. It is
         # not proof that the regional council represents those towns' residents.
         if (uid in data.municipal_coverage and data.areas[uid]['level'] == 'municipality'

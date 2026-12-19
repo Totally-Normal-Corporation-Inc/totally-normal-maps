@@ -52,11 +52,11 @@ def build_request(trip, matrix):
         data["costing_options"] = {"bicycle": {
             "bicycle_type": "Hybrid", "use_roads": 0.1 if trip.preference == "paths" else 0.85}}
     if trip.depart_at is not None:
-        if matrix or not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d", trip.depart_at):
+        if not re.fullmatch(r"\d{4}-\d\d-\d\dT\d\d:\d\d", trip.depart_at):
             raise ValueError("Invalid departure")
         datetime.fromisoformat(trip.depart_at)
         data["date_time"] = {"type": 1, "value": trip.depart_at}
-    elif not matrix:
+    else:
         data["date_time"] = {"type": 0}
     if matrix:
         data.update(sources=[origin], targets=targets)
@@ -118,7 +118,7 @@ MATRIX_SECONDS = 2.4
 
 def estimates(engine, options, deadline):
     # This graph's native matrix ignores bicycle time restrictions. Use the
-    # same current-departure algorithm as directions, without geometry tracing.
+    # same departure as directions for every target, without geometry tracing.
     options = options.copy()
     origin, = options.pop("sources")
     destinations = options.pop("targets")
@@ -126,7 +126,7 @@ def estimates(engine, options, deadline):
     for i, target in enumerate(destinations):
         if monotonic() >= deadline:
             raise TimeoutError()
-        query = dict(options, locations=[origin, target], directions_type="none", date_time={"type": 0})
+        query = dict(options, locations=[origin, target], directions_type="none")
         try:
             summary = engine.route(query)["trip"]["summary"]
         except (RuntimeError, ValueError) as exc:

@@ -51,6 +51,12 @@ cycling and hiking tiles with a separate offline catalogue of destination candid
 The optional [Canadian routing builder](docs/ROUTING.md) packages this layer and a
 walking and cycling graph from one source for a separate private directions service.
 
+Enable **Cycling** or **Walking & hiking** in the explorer (under **Map options**
+on a phone). Zoom in and select a line to inspect its name and reported surface.
+Blue lines indicate cycling, dashed brown lines indicate walking and hiking.
+Missing outdoor files leave boundary browsing available. These overlays describe
+a snapshot and cannot confirm access, connectivity or current trail conditions.
+
 ## Start locally
 
 ```bash
@@ -95,6 +101,19 @@ curl 'http://127.0.0.1:8000/v1/areas/ca-qc-ra-07/children'
 curl 'http://127.0.0.1:8000/v1/areas/ca-csd-2481017/children'
 curl 'http://127.0.0.1:8000/v1/lookup?longitude=-75.72&latitude=45.43'
 ```
+
+Use **Search all of Canada** to jump to a named place, sector, alias, source
+identifier or district in a default edition. Use the arrow keys and Enter to
+choose a suggestion. **Search this level** filters the current view, including
+historical districts when their edition is selected. On small screens, **Browse**
+opens the layer controls and area list, **Map options** adjusts the display,
+and **Data** shows the dataset summary. Choosing an area returns to the map.
+
+**Copy link** shares the current hierarchy, selected area, layer, edition,
+comparison, city scheme, map centre and zoom. The link uses the site root so
+it can reopen against a newer release. A retired scope falls back to Canada.
+The fragment contains the displayed map centre. Typed searches are omitted.
+Browser Back and Forward revisit selections. Panning updates the current entry.
 
 The standalone map retains country → province → region → municipality → city-area
 navigation, with quartiers/sectors nested under arrondissements where applicable.
@@ -202,6 +221,10 @@ With a local map running and the optional browser dependencies installed:
 .venv/bin/python tools/check_map_siblings.py --url http://127.0.0.1:9010
 .venv/bin/python tools/check_map_electoral.py --url http://127.0.0.1:9010
 ```
+
+For a standalone offline check with synthetic boundaries and real Leaflet assets,
+run `.venv/bin/python -m tools.check_map_discovery`. Set `MAPS_CHROMIUM` to
+override the default Chromium executable at `/usr/bin/chromium`.
 
 These browser checks use local boundaries and mocked background images; they make
 no requests to map providers.

@@ -32,11 +32,21 @@ const coverageLabel = status => ({included: "Wards available", reference: "Refer
 function updateMunicipalAuthorities() {
   const control = el("municipal-authority");
   el("municipal-control").hidden = activeFamily() !== "municipal";
-  control.replaceChildren(new Option("All available local boundaries", ""));
-  const rows = Object.values(municipalCoverage()).filter(r => !locationState.province || r.province === locationState.province)
-    .sort((a,b) => a.name.localeCompare(b.name) || a.authority_id.localeCompare(b.authority_id));
-  for (const r of rows) control.append(new Option(`${r.name} · ${byId.get(r.province).code} · ${coverageLabel(r.status)}`, r.authority_id));
-  control.value = locationState.city;
+  if (el("municipal-control").hidden) return;
+  const {province, city} = locationState;
+  // The coverage inventory is immutable for the lifetime of this page.
+  if (control.dataset.province !== province) {
+    const rows = Object.values(municipalCoverage()).filter(r => !province || r.province === province)
+      .sort((a, b) => a.name.localeCompare(b.name) || a.authority_id.localeCompare(b.authority_id));
+    const options = document.createDocumentFragment();
+    options.append(new Option("All available local boundaries", ""));
+    for (const r of rows) {
+      options.append(new Option(`${r.name} · ${byId.get(r.province).code} · ${coverageLabel(r.status)}`, r.authority_id));
+    }
+    control.replaceChildren(options);
+    control.dataset.province = province;
+  }
+  control.value = city;
 }
 function electoralRows(family, province = locationState.province, edition = "") {
   const chosen = new Set(electoralEditions().filter(e => e.layer === family &&
@@ -45,6 +55,11 @@ function electoralRows(family, province = locationState.province, edition = "") 
     (family !== "municipal" || activeFamily() !== "municipal" || !locationState.city || r.authority_id === locationState.city));
 }
 function updateEditions() {
+  const family = activeFamily();
+  for (const option of el("comparison-layer").options) option.disabled = option.value === family;
+  if (el("comparison-layer").value === family) el("comparison-layer").value = "";
+  el("edition-control").hidden = family === "administrative";
+  if (el("edition-control").hidden) return;
   const old = el("edition").value;
   const choices = electoralEditions().filter(e => e.layer === activeFamily() &&
     (!locationState.province || e.provinces.includes(locationState.province)) &&
@@ -52,9 +67,6 @@ function updateEditions() {
   el("edition").replaceChildren(new Option(activeFamily() === "municipal" ? "Latest available · per local authority" : "Default editions · per province", ""));
   for (const e of choices) el("edition").append(new Option(`${e.label} · ${e.status}`, e.id));
   if (choices.some(e => e.id === old)) el("edition").value = old;
-  el("edition-control").hidden = activeFamily() === "administrative";
-  for (const option of el("comparison-layer").options) option.disabled = option.value === activeFamily();
-  if (el("comparison-layer").value === activeFamily()) el("comparison-layer").value = "";
 }
 function comparisonRows() {
   const family = el("comparison-layer").value, p = locationState.province;
@@ -340,28 +352,150 @@ function showDetails(row) {
     el("selection").append(line(`${minor ? "Reviewed minor boundary correction" : reviewed ? "Reviewed topology repair" : "Unreviewed repair"} · ${area} · Parts ${row.repair.source_parts} → ${row.repair.candidate_parts} · Holes ${row.repair.source_holes} → ${row.repair.candidate_holes}`, reviewed ? "" : "issue"));
   }
 }
-async function openRow(id) {
+const mobile = matchMedia("(max-width: 640px)");
+const panelButtons = document.querySelectorAll(".mobile-panels button");
+function showPanel(id = "") {
+  document.body.dataset.panel = id;
+  for (const control of panelButtons) {
+    control.setAttribute("aria-expanded", String(control.getAttribute("aria-controls") === id));
+  }
+  map.invalidateSize({pan: false});
+}
+for (const control of panelButtons) {
+  control.addEventListener("click", () => {
+    const id = control.getAttribute("aria-controls");
+    showPanel(document.body.dataset.panel === id ? "" : id);
+  });
+}
+mobile.addEventListener("change", () => showPanel());
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.body.dataset.panel) {
+    document.querySelector('.mobile-panels [aria-expanded="true"]')?.focus();
+    showPanel();
+  }
+});
+
+const searchWords = value => normal(value).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function setupFinder() {
+  const field = el("find-area"), panel = el("suggestions"), finder = el("finder");
+  const defaults = new Set(electoralEditions().filter(e => e.default).map(e => e.id));
+  const entries = [...data.provinces, ...data.regions, ...data.areas, ...data.city_areas,
+    ...data.electoral_areas.filter(r => defaults.has(r.edition))].map(row => {
+    const parent = row.parent_name || row.authority_name || byId.get(row.region_id)?.name;
+    const context = [row.level === "electoral_district" ? row.layer : null,
+      row.type || "Province / territory", parent, row.code, row.edition_status].filter(Boolean).join(" · ");
+    const terms = [row.name, ...(row.aliases || []), row.name + " " + row.code];
+    if (parent) terms.push(row.name + " " + parent);
+    return {row, context, names: terms.map(searchWords),
+      ids: [row.id, row.source_id].filter(Boolean).map(value => normal(String(value)))};
+  });
+
+  function close() {
+    panel.hidden = true;
+    panel.replaceChildren();
+    el("find-status").textContent = "";
+  }
+  function suggest() {
+    const raw = normal(field.value.trim()), query = searchWords(raw);
+    close();
+    if (!query) return;
+    const buckets = [[], [], []];
+    for (const entry of entries) {
+      const {names, ids} = entry;
+      const rank = ids.includes(raw) || names.includes(query) ? 0 :
+        names.some(name => name.startsWith(query)) ? 1 : names.some(name => name.includes(query)) ? 2 : -1;
+      if (rank >= 0 && buckets[rank].length < 12) buckets[rank].push(entry);
+    }
+    const matches = buckets.flat().slice(0, 12);
+    for (const {row, context} of matches) {
+      const item = button("", async () => {
+        field.value = "";
+        close();
+        el("map-layer").value = row.layer && row.level === "electoral_district" ? row.layer : "administrative";
+        el("edition").value = "";
+        const opening = openRow(row.id, true);
+        const request = selectionGeneration;
+        el("map").focus({preventScroll: true});
+        await opening;
+        if (request !== selectionGeneration) return;
+        const bounds = el("map").getBoundingClientRect();
+        if (bounds.top < 0 || bounds.bottom > innerHeight) {
+          el("map").scrollIntoView({block: bounds.height > innerHeight ? "center" : "nearest"});
+        }
+      });
+      const title = document.createElement("strong"), detail = document.createElement("small");
+      title.textContent = row.name;
+      detail.textContent = context;
+      item.append(title, detail);
+      item.dataset.areaId = row.id;
+      panel.append(item);
+    }
+    const message = matches.length ? countText(matches.length, "suggestion") : "No matching areas";
+    el("find-status").textContent = message;
+    if (!matches.length) panel.append(line(message));
+    panel.hidden = false;
+  }
+  field.disabled = false;
+  field.addEventListener("input", suggest);
+  field.addEventListener("focus", suggest);
+  finder.addEventListener("focusout", event => {
+    if (event.relatedTarget && !finder.contains(event.relatedTarget)) close();
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!finder.contains(event.target)) close();
+  });
+  finder.addEventListener("keydown", event => {
+    if (event.key === "Escape") { field.focus(); close(); return; }
+    if (event.key === "Enter" && event.target === field) { panel.querySelector("button")?.click(); return; }
+    if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    if (panel.hidden) suggest();
+    const items = [field, ...panel.querySelectorAll("button")];
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    items[(items.indexOf(event.target) + step + items.length) % items.length].focus();
+  });
+}
+
+async function openRow(id, jump = false) {
   const row = byId.get(id);
   if (!row) return;
-  if (activeFamily() === "municipal" && municipalCoverage()[row.id]) navigate(row.province, "", row.id);
-  else if (row.level === "province") navigate(row.id);
-  else if (row.level === "region") navigate(row.province, row.id);
-  else if (hasChildren(row)) navigate(row.province, row.region_id || "", row.level === "city_area" ? row.parent_csd_id : row.id, row.level === "city_area" ? row.id : "");
-  else {
-    const parent = {province: row.province, region: row.region_id || "",
+  if (mobile.matches) {
+    showPanel();
+    el("map").focus({preventScroll: true});
+    if (jump || el("map").getBoundingClientRect().top < 0) window.scrollTo(0, 0);
+  }
+  if (activeFamily() === "municipal" && municipalCoverage()[row.id]) return navigate(row.province, "", row.id);
+  if (row.level === "province") return navigate(row.id);
+  if (row.level === "region") return navigate(row.province, row.id);
+  if (hasChildren(row)) {
+    const city = row.level === "city_area" ? byId.get(row.parent_csd_id) : row;
+    return navigate(row.province, city.region_id || "", city.id, row === city ? "" : row.id);
+  } else {
+    const parent = {province: row.province, region: byId.get(row.parent_csd_id)?.region_id || row.region_id || "",
       city: row.layer === "municipal" ? row.authority_id : row.level === "city_area" ? row.parent_csd_id : "",
       area: row.level === "city_area" ? row.parent_area_id || "" : ""};
-    const refreshed = Object.keys(parent).some(key => parent[key] !== locationState[key]) ?
-      navigate(parent.province, parent.region, parent.city, parent.area) : Promise.resolve();
-    const request = ++selectionGeneration;
-    await refreshed;
-    if (request !== selectionGeneration) return;
-    selected = id;
-    showDetails(row);
-    drawn.eachLayer(layer => layer.setStyle(style(layer.feature)));
-    fitRow(row);
-    renderResults();
+    if (jump || Object.keys(parent).some(key => parent[key] !== locationState[key])) {
+      return navigate(parent.province, parent.region, parent.city, parent.area, !row.bbox,
+        {scheme: row.level === "city_area" ? row.scheme || "default" : "", selection: id});
+    }
+    if (searchTimer) {
+      // A click can beat the delayed level filter. Finish that update with the
+      // chosen leaf so its pending refresh cannot erase the new selection.
+      if (!matchingRows().includes(row)) el("search").value = "";
+      return refresh(false, {selection: id});
+    }
+    ++selectionGeneration;
+    viewReady = false;
+    selectRow(row, true);
+    saveView();
   }
+}
+function selectRow(row, fit) {
+  selected = row.id;
+  showDetails(row);
+  drawn.eachLayer(layer => layer.setStyle(style(layer.feature)));
+  if (fit) fitRow(row);
+  renderResults();
 }
 function renderResults() {
   const rows = matchingRows();
@@ -557,15 +691,267 @@ async function showMap(fit = false) {
     console.error(error);
   }
 }
-function refresh(fit = false) {
-  ++selectionGeneration;
+// Independent display tiles. The map uses geographic degrees, while XYZ
+// addressing uses Web Mercator. Only GeoJSON coordinates go into Leaflet.
+const outdoorKinds = ["cycling", "trails"];
+function setupOutdoors() {
+  map.createPane("outdoor").style.zIndex = 470;
+  const paths = L.layerGroup().addTo(map);
+  const info = el("outdoor-info"), status = el("outdoor-status"), retry = el("outdoor-retry");
+  const root = "/outdoors/ca/", digest = /^[a-f0-9]{64}$/;
+  const tiles = new Map();
+  let indexTask, indexController, controller, timer, activeKinds;
+
+  function resetRelease() {
+    indexController?.abort();
+    indexTask = null;
+    tiles.clear();
+    paths.clearLayers();
+  }
+
+  async function readFile(path, expected, limit, signal) {
+    const response = await fetch(root + path, {signal, credentials: "omit"});
+    if (!response.ok) throw new Error("Outdoor layer unavailable");
+    const bytes = await response.arrayBuffer();
+    if (!bytes.byteLength || bytes.byteLength > limit) throw new Error("Unexpected outdoor file size");
+    if (expected) {
+      const hash = await crypto.subtle.digest("SHA-256", bytes);
+      const hex = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
+      if (hex !== expected) throw new Error("Outdoor file differs from release");
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  async function loadIndex(signal) {
+    const {version} = await readFile("current.json", null, 1024, signal);
+    if (!digest.test(version)) throw new Error("Invalid outdoor version");
+    const manifest = await readFile(version + "/manifest.json", version, 65536, signal);
+    if (manifest.schema !== "outdoors.ca.v1" || manifest.zoom !== 12 || !digest.test(manifest.index_sha256)) {
+      throw new Error("Unsupported outdoor format");
+    }
+    const cells = await readFile(version + "/index.json", manifest.index_sha256, 8 * 1024 * 1024, signal);
+    const index = new Map();
+    for (const [x, y, cycling, trails, hash] of cells) {
+      if (![x, y, cycling, trails].every(n => Number.isInteger(n) && n >= 0) ||
+          x >= 4096 || y >= 4096 || !digest.test(hash)) throw new Error("Invalid cell");
+      index.set(x + "/" + y, {cycling, trails, hash});
+    }
+    if (!index.size || index.size !== manifest.tiles) throw new Error("Incomplete outdoor index");
+    return {index, version};
+  }
+
+  function visibleCells(index, enabled) {
+    const bounds = map.getBounds();
+    const cell = point => L.CRS.EPSG3857.latLngToPoint(point, 12).divideBy(256).floor();
+    const first = cell(bounds.getNorthWest()), last = cell(bounds.getSouthEast());
+    const keys = [];
+    for (let x = Math.max(0, first.x); x <= Math.min(4095, last.x); x++) {
+      for (let y = Math.max(0, first.y); y <= Math.min(4095, last.y); y++) {
+        const key = x + "/" + y, spec = index.get(key);
+        if (spec && enabled.some(kind => spec[kind])) keys.push(key);
+      }
+    }
+    return keys;
+  }
+
+  function draw(tile, enabled) {
+    const lines = L.geoJSON(tile, {
+      pane: "outdoor", bubblingMouseEvents: false,
+      filter: feature => enabled.includes(feature.properties.layer) &&
+        ["LineString", "MultiLineString"].includes(feature.geometry.type),
+      style: feature => feature.properties.layer === "cycling" ?
+        {color: "#005bbb", weight: 4, className: "cycling-path"} :
+        {color: "#853909", weight: 4, dashArray: "7 5", className: "trail-path"},
+      onEachFeature(feature, layer) {
+        const p = feature.properties;
+        const title = p.name || p["name:en"] || p["name:fr"] ||
+          (p.layer === "cycling" ? "Cycling path" : "Walking or hiking trail");
+        layer.bindPopup(() => {
+          const details = document.createElement("span");
+          details.textContent = title + (p.surface ? " · Surface: " + p.surface.replaceAll("_", " ") : "");
+          return details;
+        }, {autoPan: false});
+      }
+    });
+    return lines.addTo(paths);
+  }
+
+  async function load(enabled, signal) {
+    try {
+      // A pan supersedes tile reads, not the independent national index.
+      if (!indexTask) {
+        indexController = new AbortController();
+        indexTask = loadIndex(indexController.signal);
+      }
+      const active = await indexTask;
+      if (signal.aborted) return;
+      const keys = visibleCells(active.index, enabled);
+      if (keys.length > 36) {
+        paths.clearLayers();
+        tiles.clear();
+        status.textContent = "Zoom in further to see paths in this area.";
+        return;
+      }
+      for (const [key, tile] of tiles) {
+        if (keys.includes(key)) continue;
+        if (tile.lines) paths.removeLayer(tile.lines);
+        tiles.delete(key);
+      }
+      let next = 0, failed = false;
+      async function worker() {
+        while (!signal.aborted && next < keys.length) {
+          const key = keys[next++];
+          try {
+            const cached = tiles.get(key);
+            if (cached?.lines) continue;
+            const geo = cached?.geo || await readFile(active.version + "/tiles/12/" + key + ".geojson",
+              active.index.get(key).hash, 2 * 1024 * 1024, signal);
+            if (signal.aborted) return;
+            if (geo.type !== "FeatureCollection") throw new Error("Invalid tile");
+            tiles.set(key, {geo, lines: draw(geo, enabled)});
+          } catch {
+            if (!signal.aborted) failed = true;
+          }
+        }
+      }
+      await Promise.all(Array.from({length: Math.min(4, keys.length)}, worker));
+      if (signal.aborted) return;
+      const bounds = map.getBounds();
+      const visible = paths.getLayers().some(group =>
+        group.getLayers().some(line => bounds.intersects(line.getBounds())));
+      retry.hidden = !failed;
+      status.textContent = failed ? "Some paths could not be loaded." :
+        visible ? "Select a path for details. Access and current conditions are unverified." :
+          "No matching paths in this view.";
+    } catch {
+      if (signal.aborted) return;
+      status.textContent = "Outdoor layer unavailable. Boundary maps still work.";
+      retry.hidden = false;
+    }
+  }
+
+  function update() {
+    controller?.abort();
+    clearTimeout(timer);
+    const enabled = outdoorKinds.filter(kind => el(kind).checked);
+    if (activeKinds !== enabled.join(",")) {
+      activeKinds = enabled.join(",");
+      paths.clearLayers();
+      for (const tile of tiles.values()) tile.lines = null;
+    }
+    info.hidden = !enabled.length;
+    retry.hidden = true;
+    if (info.hidden || map.getZoom() < 10) {
+      paths.clearLayers();
+      tiles.clear();
+      if (info.hidden && indexTask) resetRelease();
+      status.textContent = "Zoom in to see local paths.";
+      return;
+    }
+    status.textContent = "Loading paths…";
+    controller = new AbortController();
+    timer = setTimeout(() => load(enabled, controller.signal), 90);
+  }
+  for (const kind of outdoorKinds) el(kind).addEventListener("change", () => {
+    update();
+    if (viewReady) saveView();
+  });
+  retry.addEventListener("click", () => { resetRelease(); update(); });
+  map.on("moveend resize", update);
+  return update;
+}
+
+const updateOutdoors = setupOutdoors();
+
+// The fragment describes a display view only. Keep typed searches out of URLs.
+let viewReady = false, copiedTimer;
+function viewFragment() {
+  const center = map.getCenter();
+  const params = new URLSearchParams();
+  const fields = {...locationState, selection: selected, layer: activeFamily(),
+    edition: activeFamily() === "administrative" ? "" : el("edition").value,
+    scheme: el("city-scheme").value, compare: el("comparison-layer").value,
+    view: [center.lat.toFixed(6), center.lng.toFixed(6), map.getZoom().toFixed(4)].join(",")};
+  for (const kind of outdoorKinds) if (el(kind).checked) params.set(kind, "1");
+  for (const [key, value] of Object.entries(fields)) if (value) params.set(key, value);
+  return "#" + params;
+}
+function saveView(replace = false) {
+  viewReady = true;
+  el("copy-link").disabled = false;
+  el("manual-link").hidden = true;
+  const fragment = viewFragment();
+  if (fragment === location.hash) return;
+  history[replace ? "replaceState" : "pushState"](null, "", fragment);
+}
+function restoreView() {
+  viewReady = false;
+  showPanel();
+  const params = new URLSearchParams(location.hash.slice(1));
+  const read = name => params.get(name) || "";
+  el("map-layer").value = read("layer");
+  if (!activeFamily()) el("map-layer").value = "administrative";
+  el("comparison-layer").value = read("compare");
+  if (!el("comparison-layer").value) el("comparison-layer").value = "";
+  el("edition").value = "";
+  for (const kind of outdoorKinds) el(kind).checked = read(kind) === "1";
+  const coords = read("view").split(",");
+  const [lat, lon, zoom] = coords.map(Number);
+  const valid = coords.length === 3 && coords.every(v => v.trim() && Number.isFinite(Number(v))) &&
+    Math.abs(lat) <= 90 && Math.abs(lon) <= 180 && zoom >= 1 && zoom <= 22;
+  const options = {scheme: read("scheme"), selection: read("selection"), edition: read("edition"),
+    viewport: valid ? [lat, lon, zoom] : null, replace: true};
+  const scope = ["province", "region", "city", "area"].map(read);
+  if (scope.every(id => !id || (byId.has(id) && byId.get(id).lifecycle_status !== "superseded"))) {
+    const restored = navigate(...scope, !valid, options);
+    if (restored) return restored;
+  }
+  el("map-layer").value = "administrative";
+  el("comparison-layer").value = "";
+  return navigate("", "", "", "", true, {replace: true});
+}
+async function copyView() {
+  // The root redirects to the current immutable site on every deployment.
+  const url = new URL("/", location.origin);
+  if (el("background").value === "none") url.searchParams.set("background", "none");
+  url.hash = viewFragment();
+  try {
+    await navigator.clipboard.writeText(url.href);
+    el("link-status").textContent = "Map link copied";
+    el("copy-link").textContent = "Copied!";
+    clearTimeout(copiedTimer);
+    copiedTimer = setTimeout(() => {
+      el("copy-link").textContent = "Copy link";
+      el("link-status").textContent = "";
+    }, 2000);
+  } catch {
+    el("manual-link").hidden = false;
+    const input = el("manual-link").querySelector("input");
+    input.value = url.href;
+    input.select();
+  }
+}
+async function refresh(fit = false, options = {}) {
+  const request = ++selectionGeneration;
+  viewReady = false;
+  el("copy-link").disabled = true;
   clearTimeout(searchTimer);
+  searchTimer = null;
   shown = 100; selected = null;
   showDetails(byId.get(locationState.area || locationState.city || locationState.region || locationState.province));
   renderNavigation(); coverageNote(); renderResults();
-  return showMap(fit);
+  await showMap(fit);
+  if (request !== selectionGeneration) return;
+  const row = options.selection && currentRows().find(r => r.id === options.selection);
+  if (row && !hasChildren(row)) selectRow(row, !options.viewport && !options.keepView);
+  if (options.viewport) {
+    const [lat, lon, zoom] = options.viewport;
+    map.setView([lat, lon], zoom, {animate: false});
+  }
+  if (options.replace) updateOutdoors();
+  saveView(options.replace);
 }
-function navigate(province = "", region = "", city = "", area = "", fit = true) {
+function navigate(province = "", region = "", city = "", area = "", fit = true, options = {}) {
   if (activeFamily() !== "administrative") { region = ""; area = ""; if (activeFamily() !== "municipal") city = ""; }
   if (province && byId.get(province)?.level !== "province") return;
   if (region && (byId.get(region)?.level !== "region" || byId.get(region).province !== province)) return;
@@ -576,6 +962,10 @@ function navigate(province = "", region = "", city = "", area = "", fit = true) 
   locationState = {province, region, city, area};
   updateMunicipalAuthorities();
   updateEditions();
+  if (options.edition && activeFamily() !== "administrative") {
+    if (![...el("edition").options].some(o => o.value === options.edition)) return;
+    el("edition").value = options.edition;
+  }
   const children = activeFamily() === "administrative" && city && !area ? cityChildren.get(city) || [] : [];
   const schemes = [...new Set(children.map(r => r.scheme || "default"))].sort((a, b) =>
     a === "former_municipality" ? -1 : b === "former_municipality" ? 1 : a.localeCompare(b));
@@ -587,9 +977,10 @@ function navigate(province = "", region = "", city = "", area = "", fit = true) 
       el("city-scheme").append(new Option(areaCounts(rows), scheme));
     }
   }
+  if (schemes.length > 1 && schemes.includes(options.scheme)) el("city-scheme").value = options.scheme;
   el("province").value = province;
   el("search").value = ""; el("issues-only").checked = false;
-  const refreshed = refresh(fit);
+  const refreshed = refresh(fit, options);
   el("results").closest("aside").scrollTop = 0;
   return refreshed;
 }
@@ -712,7 +1103,7 @@ async function start() {
   });
   el("map-layer").addEventListener("change", () => { el("edition").value = ""; navigate(locationState.province, "", "", "", false); });
   el("edition").addEventListener("change", () => refresh());
-  el("comparison-layer").addEventListener("change", () => showMap());
+  el("comparison-layer").addEventListener("change", () => refresh(false, {selection: selected, keepView: true}));
   el("retry-boundaries").addEventListener("click", () => showMap());
   el("search").addEventListener("input", () => { clearTimeout(searchTimer); searchTimer = setTimeout(() => refresh(), 150); });
   el("issues-only").addEventListener("change", () => refresh());
@@ -720,6 +1111,10 @@ async function start() {
   el("province").addEventListener("change", () => navigate(el("province").value));
   el("more").addEventListener("click", () => { shown += 100; renderResults(); });
   el("back").addEventListener("click", () => locationState.area ? navigate(locationState.province, locationState.region, locationState.city) : locationState.city ? navigate(locationState.province, locationState.region) : navigate(locationState.region ? locationState.province : ""));
-  await refresh(true);
+  setupFinder();
+  el("copy-link").addEventListener("click", copyView);
+  map.on("moveend", () => { if (viewReady) saveView(true); });
+  window.addEventListener("popstate", restoreView);
+  await restoreView();
 }
 start().catch(error => { el("result-count").textContent = `Catalogue load failed: ${error.message}`; console.error(error); });

@@ -95,7 +95,10 @@ on the server. Keep coordinates out of URLs, logs, shared caches and queues.
   The result contains Valhalla trip legs, encoded shape, maneuvers and summary.
 * `POST /matrix` accepts one to five destinations within 40 km and returns
   `sources_to_targets` times in seconds and distances in kilometres.
-  Handle unreachable entries. A matrix has no departure parameter.
+  Both endpoints accept optional `depart_at` in `YYYY-MM-DDTHH:mm` format,
+  in the origin's local time. Omit it for departure now. A matrix uses the
+  same requested departure for every destination, preserving the input order.
+  Handle unreachable entries even when other destinations have routes.
 
 Send `Authorization: Bearer <service token>` and `Content-Type: application/json`.
 For example, request French directions from Gatineau to Ottawa.
@@ -136,7 +139,7 @@ Run the explicit local acceptance above for a national release.
 ## Outside clients
 
 The internal matrix still returns one row in input order. Each cell uses a
-current-departure route summary, without maneuvers or edge tracing. In this
+route summary for the requested departure, without maneuvers or edge tracing. In this
 build the native time-distance matrix returned a bicycle ride for Westboro
 Beach when the current-departure route failed. A July departure succeeded.
 Never silently substitute a different departure. A missing trip has null
