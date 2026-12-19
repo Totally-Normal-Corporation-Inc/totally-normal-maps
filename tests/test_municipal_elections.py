@@ -4,6 +4,7 @@ import json
 from pathlib import Path
 import tempfile
 import unittest
+from unittest.mock import patch
 from shapely.geometry import box, Polygon, mapping
 from fastapi.testclient import TestClient
 from totally_normal_maps.api import Settings, create_app
@@ -61,6 +62,18 @@ class MunicipalTests(unittest.TestCase):
                 self.assertEqual(basis(result), 'geometry')
                 self.assertEqual(basis(result['layers']['administrative']), 'geometry')
                 self.assertEqual(basis(result['layers']['municipal']), 'hierarchy')
+
+    def test_shared_spatial_queries_keep_layer_results_independent(self):
+        layers = ['administrative', 'municipal', 'federal', 'provincial']
+        with patch.object(self.data, 'tree', wraps=self.data.tree) as full, \
+             patch.object(self.data, 'pending_tree', wraps=self.data.pending_tree) as pending:
+            results = [self.data.lookup(lon, 50.5, layers=layers) for lon in (-109.6, -110, -109.6)]
+            self.assertEqual((full.query.call_count, pending.query.call_count), (3, 3))
+        for result in results:
+            for layer in layers:
+                single = self.data.lookup(result['longitude'], 50.5, layers=[layer])
+                expected = single if layer == 'administrative' else single['layers'][layer]
+                self.assertEqual(result['layers'][layer], expected)
 
     def test_coverage_and_browse(self):
         self.assertEqual(self.data.municipal_coverage['ca-csd-3501001']['status'],'at_large')
