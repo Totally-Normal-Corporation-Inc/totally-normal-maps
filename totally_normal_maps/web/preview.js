@@ -691,6 +691,178 @@ async function showMap(fit = false) {
     console.error(error);
   }
 }
+// Independent display tiles. The map uses geographic degrees, while XYZ
+// addressing uses Web Mercator. Only GeoJSON coordinates go into Leaflet.
+const outdoorKinds = ["cycling", "trails"];
+function setupOutdoors() {
+  map.createPane("outdoor").style.zIndex = 470;
+  const paths = L.layerGroup().addTo(map);
+  const info = el("outdoor-info"), status = el("outdoor-status"), retry = el("outdoor-retry");
+  const root = "/outdoors/ca/", digest = /^[a-f0-9]{64}$/;
+  const tiles = new Map();
+  let indexTask, indexController, controller, timer, activeKinds;
+
+  function resetRelease() {
+    indexController?.abort();
+    indexTask = null;
+    tiles.clear();
+    paths.clearLayers();
+  }
+
+  async function readFile(path, expected, limit, signal) {
+    const response = await fetch(root + path, {signal, credentials: "omit"});
+    if (!response.ok) throw new Error("Outdoor layer unavailable");
+    const bytes = await response.arrayBuffer();
+    if (!bytes.byteLength || bytes.byteLength > limit) throw new Error("Unexpected outdoor file size");
+    if (expected) {
+      const hash = await crypto.subtle.digest("SHA-256", bytes);
+      const hex = Array.from(new Uint8Array(hash), b => b.toString(16).padStart(2, "0")).join("");
+      if (hex !== expected) throw new Error("Outdoor file differs from release");
+    }
+    return JSON.parse(new TextDecoder().decode(bytes));
+  }
+
+  async function loadIndex(signal) {
+    const {version} = await readFile("current.json", null, 1024, signal);
+    if (!digest.test(version)) throw new Error("Invalid outdoor version");
+    const manifest = await readFile(version + "/manifest.json", version, 65536, signal);
+    if (manifest.schema !== "outdoors.ca.v1" || manifest.zoom !== 12 || !digest.test(manifest.index_sha256)) {
+      throw new Error("Unsupported outdoor format");
+    }
+    const cells = await readFile(version + "/index.json", manifest.index_sha256, 8 * 1024 * 1024, signal);
+    const index = new Map();
+    for (const [x, y, cycling, trails, hash] of cells) {
+      if (![x, y, cycling, trails].every(n => Number.isInteger(n) && n >= 0) ||
+          x >= 4096 || y >= 4096 || !digest.test(hash)) throw new Error("Invalid cell");
+      index.set(x + "/" + y, {cycling, trails, hash});
+    }
+    if (!index.size || index.size !== manifest.tiles) throw new Error("Incomplete outdoor index");
+    return {index, version};
+  }
+
+  function visibleCells(index, enabled) {
+    const bounds = map.getBounds();
+    const cell = point => L.CRS.EPSG3857.latLngToPoint(point, 12).divideBy(256).floor();
+    const first = cell(bounds.getNorthWest()), last = cell(bounds.getSouthEast());
+    const keys = [];
+    for (let x = Math.max(0, first.x); x <= Math.min(4095, last.x); x++) {
+      for (let y = Math.max(0, first.y); y <= Math.min(4095, last.y); y++) {
+        const key = x + "/" + y, spec = index.get(key);
+        if (spec && enabled.some(kind => spec[kind])) keys.push(key);
+      }
+    }
+    return keys;
+  }
+
+  function draw(tile, enabled) {
+    const lines = L.geoJSON(tile, {
+      pane: "outdoor", bubblingMouseEvents: false,
+      filter: feature => enabled.includes(feature.properties.layer) &&
+        ["LineString", "MultiLineString"].includes(feature.geometry.type),
+      style: feature => feature.properties.layer === "cycling" ?
+        {color: "#005bbb", weight: 4, className: "cycling-path"} :
+        {color: "#853909", weight: 4, dashArray: "7 5", className: "trail-path"},
+      onEachFeature(feature, layer) {
+        const p = feature.properties;
+        const title = p.name || p["name:en"] || p["name:fr"] ||
+          (p.layer === "cycling" ? "Cycling path" : "Walking or hiking trail");
+        layer.bindPopup(() => {
+          const details = document.createElement("span");
+          details.textContent = title + (p.surface ? " · Surface: " + p.surface.replaceAll("_", " ") : "");
+          return details;
+        }, {autoPan: false});
+      }
+    });
+    return lines.addTo(paths);
+  }
+
+  async function load(enabled, signal) {
+    try {
+      // A pan supersedes tile reads, not the independent national index.
+      if (!indexTask) {
+        indexController = new AbortController();
+        indexTask = loadIndex(indexController.signal);
+      }
+      const active = await indexTask;
+      if (signal.aborted) return;
+      const keys = visibleCells(active.index, enabled);
+      if (keys.length > 36) {
+        paths.clearLayers();
+        tiles.clear();
+        status.textContent = "Zoom in further to see paths in this area.";
+        return;
+      }
+      for (const [key, tile] of tiles) {
+        if (keys.includes(key)) continue;
+        if (tile.lines) paths.removeLayer(tile.lines);
+        tiles.delete(key);
+      }
+      let next = 0, failed = false;
+      async function worker() {
+        while (!signal.aborted && next < keys.length) {
+          const key = keys[next++];
+          try {
+            const cached = tiles.get(key);
+            if (cached?.lines) continue;
+            const geo = cached?.geo || await readFile(active.version + "/tiles/12/" + key + ".geojson",
+              active.index.get(key).hash, 2 * 1024 * 1024, signal);
+            if (signal.aborted) return;
+            if (geo.type !== "FeatureCollection") throw new Error("Invalid tile");
+            tiles.set(key, {geo, lines: draw(geo, enabled)});
+          } catch {
+            if (!signal.aborted) failed = true;
+          }
+        }
+      }
+      await Promise.all(Array.from({length: Math.min(4, keys.length)}, worker));
+      if (signal.aborted) return;
+      const bounds = map.getBounds();
+      const visible = paths.getLayers().some(group =>
+        group.getLayers().some(line => bounds.intersects(line.getBounds())));
+      retry.hidden = !failed;
+      status.textContent = failed ? "Some paths could not be loaded." :
+        visible ? "Select a path for details. Access and current conditions are unverified." :
+          "No matching paths in this view.";
+    } catch {
+      if (signal.aborted) return;
+      status.textContent = "Outdoor layer unavailable. Boundary maps still work.";
+      retry.hidden = false;
+    }
+  }
+
+  function update() {
+    controller?.abort();
+    clearTimeout(timer);
+    const enabled = outdoorKinds.filter(kind => el(kind).checked);
+    if (activeKinds !== enabled.join(",")) {
+      activeKinds = enabled.join(",");
+      paths.clearLayers();
+      for (const tile of tiles.values()) tile.lines = null;
+    }
+    info.hidden = !enabled.length;
+    retry.hidden = true;
+    if (info.hidden || map.getZoom() < 10) {
+      paths.clearLayers();
+      tiles.clear();
+      if (info.hidden && indexTask) resetRelease();
+      status.textContent = "Zoom in to see local paths.";
+      return;
+    }
+    status.textContent = "Loading paths…";
+    controller = new AbortController();
+    timer = setTimeout(() => load(enabled, controller.signal), 90);
+  }
+  for (const kind of outdoorKinds) el(kind).addEventListener("change", () => {
+    update();
+    if (viewReady) saveView();
+  });
+  retry.addEventListener("click", () => { resetRelease(); update(); });
+  map.on("moveend resize", update);
+  return update;
+}
+
+const updateOutdoors = setupOutdoors();
+
 // The fragment describes a display view only. Keep typed searches out of URLs.
 let viewReady = false, copiedTimer;
 function viewFragment() {
@@ -700,6 +872,7 @@ function viewFragment() {
     edition: activeFamily() === "administrative" ? "" : el("edition").value,
     scheme: el("city-scheme").value, compare: el("comparison-layer").value,
     view: [center.lat.toFixed(6), center.lng.toFixed(6), map.getZoom().toFixed(4)].join(",")};
+  for (const kind of outdoorKinds) if (el(kind).checked) params.set(kind, "1");
   for (const [key, value] of Object.entries(fields)) if (value) params.set(key, value);
   return "#" + params;
 }
@@ -721,6 +894,7 @@ function restoreView() {
   el("comparison-layer").value = read("compare");
   if (!el("comparison-layer").value) el("comparison-layer").value = "";
   el("edition").value = "";
+  for (const kind of outdoorKinds) el(kind).checked = read(kind) === "1";
   const coords = read("view").split(",");
   const [lat, lon, zoom] = coords.map(Number);
   const valid = coords.length === 3 && coords.every(v => v.trim() && Number.isFinite(Number(v))) &&
@@ -774,6 +948,7 @@ async function refresh(fit = false, options = {}) {
     const [lat, lon, zoom] = options.viewport;
     map.setView([lat, lon], zoom, {animate: false});
   }
+  if (options.replace) updateOutdoors();
   saveView(options.replace);
 }
 function navigate(province = "", region = "", city = "", area = "", fit = true, options = {}) {

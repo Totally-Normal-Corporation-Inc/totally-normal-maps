@@ -51,6 +51,12 @@ cycling and hiking tiles with a separate offline catalogue of destination candid
 The optional [Canadian routing builder](docs/ROUTING.md) packages this layer and a
 walking and cycling graph from one source for a separate private directions service.
 
+Enable **Cycling** or **Walking & hiking** in the explorer (under **Map options**
+on a phone). Zoom in and select a line to inspect its name and reported surface.
+Blue lines indicate cycling, dashed brown lines indicate walking and hiking.
+Missing outdoor files leave boundary browsing available. These overlays describe
+a snapshot and cannot confirm access, connectivity or current trail conditions.
+
 ## Start locally
 
 ```bash

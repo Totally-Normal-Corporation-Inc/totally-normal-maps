@@ -81,6 +81,21 @@ and available selected OSM tags. Preserve pieces across tiles, even when IDs
 repeat. Use IDs to group a selection. Display lines cannot establish access,
 connectivity, routing or current conditions.
 
+## Explorer
+
+The Canadian explorer can draw either layer or both. It reads only the
+same-origin public display routes, with no API key or candidate feed. Use
+HTTPS or loopback for browser digest verification. The display-only
+`maps serve` preview has no outdoor service. Use a combined deployment with
+the settings above for a real release.
+
+At map zoom 10 or higher the browser verifies the manifest and index, then
+fetches matching visible nonempty cells in groups of up to four concurrent
+requests. If a viewport needs over 36 cells, zoom in to narrow it. The browser
+checks the decoded bytes before drawing each tile. **Retry paths** rereads
+the version pointer, including after a release change. Uncheck both controls
+to clear the layer and its in-memory data. Map links retain layer choices.
+
 ## Candidate handoff and coverage
 
 The separate `candidates.ndjson` file is for offline import. Each line contains

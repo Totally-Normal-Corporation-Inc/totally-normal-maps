@@ -56,3 +56,9 @@ footer{display:block}footer>p{margin-bottom:8px}footer summary{cursor:pointer;fo
 #copy-link{flex:none;color:var(--accent);min-height:36px}
 #manual-link{padding:10px 14px}
 #manual-link input{width:100%;padding:8px}
+
+.cycling-key::before,.trails-key::before{content:"";display:inline-block;width:20px;vertical-align:middle;margin-right:6px;border-top:3px solid #005bbb}
+.trails-key::before{border-top:3px dashed #853909}
+#outdoor-info{background:#f1f6f3;overflow-wrap:anywhere}
+#outdoor-info button{margin-left:6px}
+#outdoor-status{color:var(--ink);font-size:12px}

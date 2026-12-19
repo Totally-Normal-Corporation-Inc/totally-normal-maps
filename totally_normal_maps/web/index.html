@@ -77,8 +77,15 @@
         <label class="map-check"><input id="relief" type="checkbox"> Shaded relief</label>
         <label for="boundary-opacity">Boundary fill <input id="boundary-opacity" type="range" min="0" max="70" value="20" step="5"><output id="opacity-value" for="boundary-opacity">20%</output></label>
         <label class="map-check"><input id="region-labels" type="checkbox" checked> Area names</label>
+        <label class="map-check"><input id="cycling" type="checkbox"> <span class="cycling-key">Cycling</span></label>
+        <label class="map-check"><input id="trails" type="checkbox"> <span class="trails-key">Walking &amp; hiking</span></label>
       </div>
       <p id="background-status" class="background-status" role="status"></p>
+      <div id="outdoor-info" class="background-status" hidden>
+        <span id="outdoor-status" role="status"></span>
+        <button type="button" id="outdoor-retry" hidden>Retry paths</button>
+        <div><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a> · ODbL-1.0 · Geofabrik Canada · Filtered and clipped for display</div>
+      </div>
       <div id="map" aria-label="Interactive administrative and electoral boundaries"></div>
       <p id="comparison-note" class="background-status" hidden></p>
       <p class="water-note">Click a muted surrounding area to switch focus. Boundaries can include water; orange dashed outlines need boundary review.</p>

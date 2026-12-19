@@ -8,6 +8,7 @@ from urllib.parse import urlsplit
 
 from playwright.sync_api import expect, sync_playwright
 
+from totally_normal_maps.outdoors import CREDIT, encode, sha, tile
 from totally_normal_maps.web_security import MAP_CSP
 
 ROOT = Path(__file__).resolve().parents[1] / 'totally_normal_maps'
@@ -76,10 +77,30 @@ class Site(BaseHTTPRequestHandler):
             self.send_error(404)
 
 
+def outdoor_fixture():
+    x, y = tile(-75.67, 45.44)
+    lines = []
+    for i, layer in enumerate(('cycling', 'trails')):
+        lat = 45.44 + i * .002
+        props = dict(layer=layer, kind='cycleway' if not i else 'hiking',
+                     name='Demo <Path>', surface='fine_gravel')
+        lines.append(dict(type='Feature', id=f'way/{i + 1}', properties=props,
+                          geometry=dict(type='LineString', coordinates=[[-75.673, lat], [-75.666, lat + .001]])))
+    collection = encode(dict(type='FeatureCollection', features=lines))
+    index = encode([[x, y, 1, 1, sha(collection)], [0, 0, 1, 0, sha(collection)]])
+    manifest = encode(dict(schema='outdoors.ca.v1', zoom=12, tiles=2, index_sha256=sha(index),
+                           attribution=CREDIT))
+    prefix = '/outdoors/ca/' + sha(manifest)
+    return {'/outdoors/ca/current.json': encode(dict(version=sha(manifest))),
+            prefix + '/manifest.json': manifest, prefix + '/index.json': index,
+            prefix + f'/tiles/12/{x}/{y}.geojson': collection}
+
+
 def check(browser, origin):
     page = browser.new_page(viewport={'width': 1220, 'height': 900})
     page.set_default_timeout(5000)
     assets, errors = fixture(), []
+    outdoors, requests = outdoor_fixture(), []
     page.on('pageerror', lambda error: errors.append(str(error)))
     page.on('console', lambda msg: errors.append(msg.text) if msg.type == 'error' else None)
 
@@ -91,6 +112,9 @@ def check(browser, origin):
             return req.abort()
         if url.path in ('/', SITE):
             return req.continue_()
+        if url.path in outdoors:
+            requests.append(url.path)
+            return req.fulfill(body=outdoors[url.path], content_type='application/json')
         if name in assets:
             return req.fulfill(json=assets[name])
         if name in ('preview.js', 'preview.css'):
@@ -200,6 +224,54 @@ def check(browser, origin):
     page.evaluate('location.hash = "city=stale&view=90,NaN,99"')
     expect(page.locator('#selection h2')).to_have_text('Explore Canada')
     expect(page.locator('#copy-link')).to_be_enabled()
+    assert not requests
+    page.locator('#cycling').check()
+    expect(page.locator('#outdoor-status')).to_contain_text('Zoom in')
+    assert not requests
+    page.evaluate('map.setView([45.44, -75.67], 12, {animate:false})')
+    expect(page.locator('.cycling-path')).to_have_count(1)
+    expect(page.locator('.trail-path')).to_have_count(0)
+    expect(page.locator('#outdoor-info')).to_contain_text('© OpenStreetMap contributors')
+    original_path = page.locator('.cycling-path').element_handle()
+    page.evaluate('map.panBy([5, 2], {animate:false})')
+    expect(page.locator('#outdoor-status')).to_contain_text('Select a path')
+    assert original_path.evaluate('node => node.isConnected')
+    page.evaluate('map.setView([45.45, -75.67], 18, {animate:false})')
+    expect(page.locator('#outdoor-status')).to_contain_text('No matching')
+    page.evaluate('map.setView([45.44, -75.67], 12, {animate:false})')
+    expect(page.locator('#outdoor-status')).to_contain_text('Select a path')
+    page.locator('.cycling-path').click()
+    expect(page.locator('.leaflet-popup-content')).to_have_text('Demo <Path> · Surface: fine gravel')
+    page.locator('#trails').check()
+    expect(page.locator('.trail-path')).to_have_count(1)
+    assert len([path for path in requests if '/tiles/' in path]) == 1
+    page.locator('#cycling').uncheck()
+    expect(page.locator('.cycling-path')).to_have_count(0)
+    expect(page.locator('.trail-path')).to_have_count(1)
+    page.reload()
+    expect(page.locator('.trail-path')).to_have_count(1)
+    page.locator('#trails').uncheck()
+    expect(page.locator('.trail-path')).to_have_count(0)
+    expect(page.locator('#outdoor-info')).to_be_hidden()
+    # A damaged tile must neither draw nor break the independent boundary layer.
+    key = next(path for path in outdoors if '/tiles/' in path)
+    original = outdoors[key]
+    outdoors[key] = b'{}'
+    page.locator('#cycling').check()
+    expect(page.locator('#outdoor-retry')).to_be_visible()
+    expect(page.locator('.cycling-path')).to_have_count(0)
+    expect(page.locator('#map path[data-area-id]')).to_have_count(1)
+    outdoors[key] = original
+    page.locator('#outdoor-retry').click()
+    expect(page.locator('.cycling-path')).to_have_count(1)
+    page.evaluate('map.setView([45, -72], 12, {animate:false})')
+    expect(page.locator('#outdoor-status')).to_contain_text('No matching')
+    expect(page.locator('.cycling-path')).to_have_count(0)
+    page.locator('#cycling').uncheck()
+    outdoors['/outdoors/ca/current.json'] = encode({'version': 'invalid'})
+    page.locator('#trails').check()
+    expect(page.locator('#outdoor-status')).to_contain_text('unavailable')
+    expect(page.locator('#map path[data-area-id]')).to_have_count(1)
     assert not errors, errors
     page.close()
 
