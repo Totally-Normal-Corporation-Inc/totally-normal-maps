@@ -63,6 +63,12 @@ class NationalTests(unittest.TestCase):
         client.headers["Authorization"] = "Bearer " + token
         summary = client.get("/us/v1/datasets/current/summary").json()
         areas, groups = (summary["links"][key] for key in ("areas", "display_groups"))
+        ranked = dict(level="place", q="Same-Name, MD", search_mode="ranked")
+        scoped = client.get(areas, params=ranked).raise_for_status().json()
+        self.assertEqual([a["id"] for a in scoped["items"]], ["us-place-2400001"])
+        self.assertEqual(client.get(areas, params={**ranked, "parent_id": "us-state-51"}).json()["total"], 0)
+        self.assertEqual(client.head(areas, params=ranked).status_code, 200)
+        self.assertEqual(client.get(areas + "?search_mode=ranked&search_mode=catalogue").status_code, 422)
         params = dict(level="place", q="sÁmE nAmE", limit=2)
         first = client.get(areas, params=params)
         page = first.json()
@@ -114,6 +120,19 @@ class NationalTests(unittest.TestCase):
             self.assertEqual(client.get(url).status_code, 422)
         self.assertEqual(client.get(areas, params={"within_id": "us-unknown"}).status_code, 404)
         self.assertEqual(client.get(areas + "/us-place-unknown").status_code, 404)
+
+    def test_ranked_place_search_by_state_name_and_abbreviation(self):
+        from totally_normal_maps.area_search import NameIndex
+        from us_maps.catalogue import POSTAL
+        rows = {'a': {'name': 'Portland', 'state_id': '23'}, 'b': {'name': 'Portland', 'state_id': '41'}}
+        index = NameIndex(rows, {'23': ('Maine', POSTAL['23']), '41': ('Oregon', POSTAL['41'])})
+        for query in ('Portland, OR', 'Portland Oregon', 'Portl or'):
+            self.assertEqual(index.ranked(rows, query), ['b'])
+        self.assertEqual(index.ranked(rows, 'Portland'), ['a', 'b'])
+        rows = {'a': {'name': 'Orange County', 'state_id': '06'},
+                'b': {'name': 'Orange', 'state_id': '08'}}
+        index = NameIndex(rows, {'08': ('Colorado', POSTAL['08'])})
+        self.assertEqual(index.ranked(rows, 'Orange, CO'), ['b'])
 
     def test_multicounty_place_can_belong_to_two_cbsas(self):
         with closing(sqlite3.connect(self.path)) as db:

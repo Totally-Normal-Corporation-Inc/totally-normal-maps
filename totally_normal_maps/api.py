@@ -658,6 +658,7 @@ def create_app(settings=None):
     @app.get('/v1/areas', response_model=AreaPage, tags=['Areas'])
     def areas(request: Request, parent_id: str | None = Query(None, max_length=100),
               level: Level | None = None, q: str | None = Query(None, min_length=1, max_length=120),
+              search_mode: Literal['catalogue', 'ranked'] = 'catalogue',
               offset: int = Query(0, ge=0, le=100_000), limit: int = Query(100, ge=1, le=500),
               include_historical: bool = False, layer: Layer = 'administrative',
               edition: list[str] | None = Query(None, max_length=30),
@@ -666,7 +667,9 @@ def create_app(settings=None):
         if parent_id is not None:
             area(data, parent_id)
         if within_id is not None: area(data, within_id)
-        return population_page(data, data.page(parent_id=parent_id, level=level, query=q, offset=offset, limit=limit, include_historical=include_historical, layer=layer, editions=edition, within_id=within_id))
+        return population_page(data, data.page(parent_id=parent_id, level=level, query=q, offset=offset,
+            limit=limit, include_historical=include_historical, layer=layer, editions=edition,
+            within_id=within_id, search_mode=search_mode))
 
     @app.get('/v1/areas/boundaries', tags=['Boundaries'])
     def area_boundaries(request: Request, layer: Layer = 'administrative',

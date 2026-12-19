@@ -36,6 +36,15 @@ cmp .local/us-national/cbsa-rebuilt.tsv us_maps/cbsa-2026.tsv
 python -m us_maps.acceptance .local/us-national/candidate --catalogues
 ```
 
+### Interactive place search
+
+Use `/us/v1/areas?level=place&search_mode=ranked&q=Portland%2C%20OR`
+for exact, prefix and substring name matches in that order. State names
+and postal abbreviations can qualify a place. Accents and punctuation fold
+to comparable words. Only complete IDs match in ranked mode. Filters apply
+before ranking and ties use catalogue order. Repeat the same mode and query
+when paging. Exports can keep the default `catalogue` mode.
+
 ## Verify or export state and place assignments
 
 Assignment rule `us-state-place.v1` derives a single state and an optional place from the same full polygons and coverage checks as `POST /us/v1/lookup`. A single state with no unique place in that state produces `place: null`. Multiple covering states produce `ambiguous_state`. Outside the footprint and uncertain place geometry use the existing reasons `outside_pilot_coverage` and `uncertain_place_geometry`. A successful place ID belongs to the selected state's catalogue for the pinned release. The single-point API continues to return every covering ID, including multiple states at a shared boundary.

@@ -206,12 +206,17 @@ def create_app(settings, *, root_path=""):
     @app.get("/v1/areas", dependencies=protected, response_model=CataloguePage[Area], responses=catalogue_errors)
     def areas(request: Request, level: Level | None = None, kind: str | None = Query(None, min_length=1, max_length=80),
               q: str | None = Query(None, min_length=1, max_length=120), layer: Literal["census"] = "census",
+              search_mode: Literal["catalogue", "ranked"] = "catalogue",
               parent_id: str | None = Query(None, min_length=1, max_length=100),
               within_id: str | None = Query(None, min_length=1, max_length=100),
               offset: int = Query(0, ge=0, le=100_000), limit: int = Query(100, ge=1, le=500),
               cat=Depends(catalogue)):
-        page_parameters(request, {"level", "kind", "q", "layer", "parent_id", "within_id", "offset", "limit"}, offset)
-        matches = cat.area_ids(q, level, kind, parent_id, within_id)
+        page_parameters(request, {"level", "kind", "q", "layer", "parent_id", "within_id",
+                                  "offset", "limit", "search_mode"}, offset)
+        ranked = q and search_mode == "ranked"
+        matches = cat.area_ids(None if ranked else q, level, kind, parent_id, within_id)
+        if ranked:
+            matches = cat.name_index.ranked(matches, q)
         return catalogue_response(request, cat.page(cat.areas, matches, offset, limit))
 
     @app.head("/v1/areas/{area_id}", dependencies=protected, response_model=AreaDetail)

@@ -87,6 +87,14 @@ Levels are navigation roles: `country`, `province`, `region`, `municipality`,
 `city_area`, `electoral_district`. `kind` and `source_type` retain distinctions such as territory,
 statistical municipal equivalent, regional district, arrondissement or sector.
 
+For interactive area search, use `/v1/areas?search_mode=ranked&q=Gatineau%2C%20QC`.
+This mode folds accents, punctuation and whitespace, accepts a province or
+territory suffix, and ranks exact names, aliases or identifiers before prefixes
+and other name substrings. Identifiers require an exact match. Scope and
+edition filters apply before ranking, then catalogue order breaks ties before
+pagination. Omit `search_mode` for the existing catalogue substring search.
+Keep query and mode unchanged on subsequent pages.
+
 ## Identity and hierarchy
 
 | Example | ID |
