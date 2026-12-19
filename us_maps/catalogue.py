@@ -168,7 +168,10 @@ class USCatalogue:
                 members.update(group["county_ids"])
         elif within:
             self.area(within)
-        term = normalize(query or "").strip()
+        # Validate the scope even if ranked search can skip reading candidates.
+        return self._matching_area_ids(normalize(query or "").strip(), level, kind, parent, within, members)
+
+    def _matching_area_ids(self, term, level, kind, parent, within, members):
         for uid in self.area_order:
             a = self.areas[uid]
             if (level and a["level"] != level) or (kind and a["kind"] != kind):

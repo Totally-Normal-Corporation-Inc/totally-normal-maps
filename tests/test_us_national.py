@@ -68,6 +68,11 @@ class NationalTests(unittest.TestCase):
         self.assertEqual([a["id"] for a in scoped["items"]], ["us-place-2400001"])
         self.assertEqual(client.get(areas, params={**ranked, "parent_id": "us-state-51"}).json()["total"], 0)
         self.assertEqual(client.head(areas, params=ranked).status_code, 200)
+        for query, scope in (("---", "within_id"), (", MD", "parent_id")):
+            with self.subTest(query=query, scope=scope):
+                empty = {**ranked, "q": query}
+                self.assertEqual(client.get(areas, params=empty).raise_for_status().json()["total"], 0)
+                self.assertEqual(client.get(areas, params={**empty, scope: "us-unknown"}).status_code, 404)
         self.assertEqual(client.get(areas + "?search_mode=ranked&search_mode=catalogue").status_code, 422)
         params = dict(level="place", q="sÁmE nAmE", limit=2)
         first = client.get(areas, params=params)
