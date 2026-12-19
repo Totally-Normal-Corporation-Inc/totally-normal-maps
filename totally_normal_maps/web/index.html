@@ -20,7 +20,12 @@
       <span class="sr-only" id="find-status" role="status"></span>
     </div>
   </header>
-  <section class="summary" aria-label="Dataset summary">
+  <nav class="mobile-panels" aria-label="Map controls">
+    <button type="button" aria-controls="browse" aria-expanded="false">Browse</button>
+    <button type="button" aria-controls="appearance" aria-expanded="false">Map options</button>
+    <button type="button" aria-controls="summary" aria-expanded="false">Data</button>
+  </nav>
+  <section class="summary" id="summary" aria-label="Dataset summary">
     <div><strong id="area-count">—</strong><span>Municipal-level areas</span></div>
     <div><strong id="region-count">—</strong><span id="region-count-label">Regions added</span></div>
     <div><strong id="city-area-count">—</strong><span>City areas added</span></div>
@@ -28,7 +33,7 @@
     <div><strong id="reference-date">—</strong><span>Municipal boundary reference</span></div>
   </section>
   <main>
-    <aside aria-label="Find an area">
+    <aside id="browse" aria-label="Find an area">
       <div class="gx-fgrid gx-fgrid--2">
         <div class="gx-w-lg gx-fspan-all"><label for="map-layer">Map layer</label><select id="map-layer"><option value="administrative">Regions and cities</option><option value="federal">Federal electoral districts</option><option value="provincial">Provincial / territorial electoral districts</option><option value="municipal">Municipal elections</option></select></div>
         <div id="municipal-control" class="gx-w-lg gx-fspan-all" hidden><label for="municipal-authority">Municipality / local authority</label><select id="municipal-authority"></select></div>
@@ -61,7 +66,7 @@
     <section class="map-panel" aria-label="Canada boundary map">
       <nav id="breadcrumbs" aria-label="Map location"></nav>
       <div class="map-toolbar"><span id="map-status" role="status">Preparing map…</span><button id="retry-boundaries" type="button" hidden>Retry boundaries</button><button id="back" type="button" hidden>Back up</button></div>
-      <div class="map-options" aria-label="Map appearance">
+      <div class="map-options" id="appearance" aria-label="Map appearance">
         <label for="background">Background <select id="background"><option value="none">None · offline</option><option value="topographic" selected>Topographic · online</option></select></label>
         <label for="background-opacity">Background opacity <input id="background-opacity" type="range" min="0" max="100" value="65" step="5"><output id="background-opacity-value" for="background-opacity">65%</output></label>
         <label class="map-check"><input id="relief" type="checkbox"> Shaded relief</label>

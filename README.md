@@ -99,7 +99,9 @@ curl 'http://127.0.0.1:8000/v1/lookup?longitude=-75.72&latitude=45.43'
 Use **Search all of Canada** to jump to a named place, sector, alias, source
 identifier or district in a default edition. Use the arrow keys and Enter to
 choose a suggestion. **Search this level** filters the current view, including
-historical districts when their edition is selected.
+historical districts when their edition is selected. On small screens, **Browse**
+opens the layer controls and area list, **Map options** adjusts the display,
+and **Data** shows the dataset summary. Choosing an area returns to the map.
 
 The standalone map retains country → province → region → municipality → city-area
 navigation, with quartiers/sectors nested under arrondissements where applicable.

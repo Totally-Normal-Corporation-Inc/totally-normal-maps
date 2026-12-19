@@ -95,14 +95,17 @@ def check(url, output):
         page.evaluate('() => { map.fitBounds(drawn.getBounds(), {padding: [25,25], animate: false}); }')
         if page.locator('.region-name-text[data-region-id]').count(): assert labels_fit()
         page.screenshot(path=str(output/'labels-mobile.png'), full_page=True)
+        page.locator('[aria-controls="browse"]').click()
         page.locator('#results [data-area-id="ca-qc-ra-09"]').click()
         expect(page.locator('#map-status')).to_contain_text('54 municipalities')
         expect(page.locator('.region-name-text[data-region-id]')).to_have_count(0)
+        page.locator('[aria-controls="browse"]').click()
         page.locator('#results [data-area-id="2498015"]').click()
         expect(page.locator('#selection')).to_contain_text('Reviewed topology repair')
         assert page.evaluate('drawn.getLayers().every(l => l.options.fillOpacity === 0)')
         # A failed provider remains non-blocking and is clearly explained.
         page.route('https://maps.geogratis.gc.ca/**', lambda r: r.abort())
+        page.locator('[aria-controls="appearance"]').click()
         page.locator('#background').select_option('topographic')
         expect(page.locator('#background-opacity')).to_have_value('35')
         assert page.locator('.leaflet-tile-pane').evaluate('(pane) => getComputedStyle(pane).opacity') == '0.35'

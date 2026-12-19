@@ -340,6 +340,29 @@ function showDetails(row) {
     el("selection").append(line(`${minor ? "Reviewed minor boundary correction" : reviewed ? "Reviewed topology repair" : "Unreviewed repair"} · ${area} · Parts ${row.repair.source_parts} → ${row.repair.candidate_parts} · Holes ${row.repair.source_holes} → ${row.repair.candidate_holes}`, reviewed ? "" : "issue"));
   }
 }
+const mobile = matchMedia("(max-width: 640px)");
+const panelButtons = document.querySelectorAll(".mobile-panels button");
+function showPanel(id = "") {
+  document.body.dataset.panel = id;
+  for (const control of panelButtons) {
+    control.setAttribute("aria-expanded", String(control.getAttribute("aria-controls") === id));
+  }
+  map.invalidateSize({pan: false});
+}
+for (const control of panelButtons) {
+  control.addEventListener("click", () => {
+    const id = control.getAttribute("aria-controls");
+    showPanel(document.body.dataset.panel === id ? "" : id);
+  });
+}
+mobile.addEventListener("change", () => showPanel());
+document.addEventListener("keydown", event => {
+  if (event.key === "Escape" && document.body.dataset.panel) {
+    document.querySelector('.mobile-panels [aria-expanded="true"]')?.focus();
+    showPanel();
+  }
+});
+
 const searchWords = value => normal(value).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
 function setupFinder() {
   const field = el("find-area"), panel = el("suggestions"), finder = el("finder");
@@ -417,6 +440,11 @@ function setupFinder() {
 async function openRow(id, jump = false) {
   const row = byId.get(id);
   if (!row) return;
+  if (mobile.matches) {
+    showPanel();
+    el("map").focus({preventScroll: true});
+    if (jump || el("map").getBoundingClientRect().top < 0) window.scrollTo(0, 0);
+  }
   if (activeFamily() === "municipal" && municipalCoverage()[row.id]) navigate(row.province, "", row.id);
   else if (row.level === "province") navigate(row.id);
   else if (row.level === "region") navigate(row.province, row.id);

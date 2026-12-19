@@ -16,3 +16,37 @@ footer{display:block}footer>p{margin-bottom:8px}footer summary{cursor:pointer;fo
 #suggestions small{display:block;color:var(--muted);font-weight:400}
 #suggestions p{padding:12px}
 @media(max-width:640px){header{display:block}#finder{margin-top:12px}}
+
+.mobile-panels{display:none}
+@media(max-width:640px){
+  header{padding:14px 16px 10px}
+  header h1{font-size:22px;margin:2px 0 0}
+  header h1+p{display:none}
+  #finder{margin-top:8px}
+  #finder label{position:absolute;clip-path:inset(50%)}
+  input[type=search],select,.map-options select{font-size:16px;min-height:44px}
+  .mobile-panels{display:flex;gap:6px;padding:0 16px 10px}
+  .mobile-panels button{flex:auto;min-height:44px;font-size:13px;padding:6px}
+  .mobile-panels [aria-expanded=true]{background:var(--accent);color:white}
+  body:not([data-panel=browse]) #browse,
+  body:not([data-panel=appearance]) #appearance,
+  body:not([data-panel=summary]) #summary{display:none}
+  .summary{margin:0 12px 12px}
+  main{margin:0;border-radius:0;border-inline:0}
+  #browse{height:auto;max-height:55svh;overscroll-behavior:contain}
+  #appearance{order:-1;max-height:44svh;overflow:auto;gap:8px 16px}
+  #appearance label{min-height:36px;font-size:13px;flex-wrap:wrap}
+  #appearance select{max-width:100%}
+  #appearance input[type=range]{width:104px}
+  #breadcrumbs{min-height:40px;gap:4px;padding:4px 12px}
+  #breadcrumbs button,.map-toolbar button{min-height:38px}
+  .map-toolbar{min-height:36px;gap:6px;padding:6px 12px}
+  #map{height:clamp(300px,52svh,560px);flex:none;min-height:0}
+  #selection{padding:12px 16px}
+  #selection h2{font-size:18px}
+  .result{min-height:48px}
+  #map-status,#selection,#breadcrumbs,#results{overflow-wrap:anywhere}
+  .result .code{min-width:2em}
+  .gx-fgrid>*{min-width:0}
+  footer{overflow-wrap:anywhere}
+}
