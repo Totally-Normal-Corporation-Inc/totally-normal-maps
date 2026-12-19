@@ -163,7 +163,9 @@ Matching uses full-resolution geometry with `covers`: exact shared boundaries ca
 match more than one area. The response includes:
 
 - `matches`: all direct areas and their ancestors; each has `match_basis` equal
-  to `geometry` or `hierarchy`.
+  to `geometry` or `hierarchy`. In a combined lookup, a direct geometry match
+  takes precedence over ancestry from any other layer. Each layer retains
+  its own match basis.
 - `direct_match_ids`: only full, validated source/derived polygons.
 - `review_candidate_ids`: unapproved candidates intersecting the point, or a
   conservative bounding box where that is the only available uncertainty evidence.

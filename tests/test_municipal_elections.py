@@ -48,6 +48,20 @@ class MunicipalTests(unittest.TestCase):
         self.assertTrue(self.data.lookup(-110,50,layers=['municipal'])['ambiguous'])
         self.assertNotIn('ca-mun-test-1',before['direct_match_ids'])
 
+    def test_direct_match_survives_ward_ancestry_in_either_order(self):
+        city = 'ca-csd-2401001'
+
+        def basis(result):
+            return next(m['match_basis'] for m in result['matches'] if m['id'] == city)
+
+        for layers in (['administrative', 'municipal'], ['municipal', 'administrative']):
+            with self.subTest(layers=layers):
+                result = self.data.lookup(-109.6, 50.5, layers=layers)
+                self.assertIn(city, result['direct_match_ids'])
+                self.assertEqual(basis(result), 'geometry')
+                self.assertEqual(basis(result['layers']['administrative']), 'geometry')
+                self.assertEqual(basis(result['layers']['municipal']), 'hierarchy')
+
     def test_coverage_and_browse(self):
         self.assertEqual(self.data.municipal_coverage['ca-csd-3501001']['status'],'at_large')
         self.assertEqual(self.data.municipal_coverage['ca-csd-1001001']['status'],'unverified')

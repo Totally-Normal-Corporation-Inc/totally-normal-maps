@@ -433,7 +433,13 @@ class Dataset:
         if len(requested) == 1 and requested[0] == 'administrative': return results['administrative']
         statuses = {r['status'] for r in results.values()}
         status = next((s for s in ('review_required', 'ambiguous', 'matched', 'no_match') if s in statuses))
-        matches = {m['id']: m for result in results.values() for m in result['matches']}
+        # A municipality can be both a direct match and a ward's ancestor.
+        # Keep the strongest evidence regardless of the requested layer order.
+        matches = {}
+        for result in results.values():
+            for match in result['matches']:
+                if match['id'] not in matches or match['match_basis'] == 'geometry':
+                    matches[match['id']] = match
         return {'dataset_version': self.version, 'qualification': 'review_required',
                 'longitude': longitude, 'latitude': latitude, 'status': status,
                 'ambiguous': any(r['ambiguous'] for r in results.values()), 'matches': list(matches.values()),
