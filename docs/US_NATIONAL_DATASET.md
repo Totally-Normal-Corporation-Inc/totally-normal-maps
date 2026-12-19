@@ -4,6 +4,10 @@ The national release covers the 50 states and the District of Columbia. The auth
 
 Puerto Rico, American Samoa, Guam, the Northern Mariana Islands, the US Virgin Islands and the US Minor Outlying Islands are outside this edition. Adding territories requires a separate review of their place and county equivalents and coordinate operations. A point outside the footprint, or a circle extending into unsupported land or water, returns HTTP 409 with `coverage_incomplete`, reason `outside_pilot_coverage`, and no results. The historical reason code refers to the active release’s footprint. Cross-state circles wholly inside the footprint return paginated places under US calculation revision 1. The display capability continues to list its five supported DC-area selections. [Point, reach and display contracts](US_PILOT_CONTRACT.md)
 
+For radius searches, the [compact circle option](CIRCLE_API.md#compact-id-pages)
+returns up to 1,000 place IDs per calculation. The US query uses `layer=census`
+and `level=place`, with US calculation revision 1.
+
 ## Search places and metro areas
 
 The pinned 2026 national release lists **32,071 Census places** (19,514 incorporated places and 12,557 census-designated places), **387 metropolitan areas**, and **538 micropolitan areas**. The catalogue also lists one curated display group. The offline acceptance command below reconciles every published place and statistical group with the national database.

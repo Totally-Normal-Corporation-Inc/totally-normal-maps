@@ -10,19 +10,19 @@ from typing import Annotated, Literal
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
-from fastapi.responses import FileResponse, JSONResponse
+from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.security import HTTPBearer
 from pydantic import BaseModel
 
 from totally_normal_maps.api import (AccessMiddleware, PointInput, Settings, display_artifact_response,
                                      display_descriptor_response, add_cover_routes, cover_settings, prepare_covers)
 from totally_normal_maps.catalogue import CatalogueError
-from totally_normal_maps.circle import CircleUnavailable
+from totally_normal_maps.circle import CircleUnavailable, IDPage, MAX_RESPONSE_BYTES
 from totally_normal_maps.display_packages import PackageError
 from totally_normal_maps.population import encoded
 from .catalogue import Area, AreaDetail, CataloguePage, Group, GroupKind, Level
 from .display import Descriptor
-from .lookup import Incomplete, PlaceCircle, PlaceQuery, REVISION, USLookup
+from .lookup import Incomplete, PlaceCircle, PlaceIDsCircle, PlaceQuery, REVISION, USLookup
 from .verify import VerifyRequest, VerifyResult, verify_points
 
 
@@ -73,11 +73,18 @@ class PlaceItem(BaseModel):
     level: Literal["place"]
 
 
-class ReachResult(BaseModel):
+class ReachEnvelope(BaseModel):
     dataset_version: str
     representation_revision: Literal[1]
     coverage_complete: Literal[True]
     query: PlaceQuery
+
+
+class ReachIDs(ReachEnvelope, IDPage):
+    pass
+
+
+class ReachResult(ReachEnvelope):
     offset: int
     limit: int
     total: int
@@ -258,17 +265,23 @@ def create_app(settings, *, root_path=""):
     def verify(body: VerifyRequest, data=Depends(verify_dataset)) -> VerifyResult:
         return verify_points(data, body.points)
 
-    @app.post("/v1/lookup/circle", dependencies=protected,
+    @app.post("/v1/lookup/circle", dependencies=protected, response_model=ReachResult | ReachIDs,
               responses={**errors, 428: {"description": "Continuation requires If-Match"}})
-    def circle(body: PlaceCircle, request: Request, data=Depends(dataset),
-               if_circle_revision: Annotated[str | None, Header()] = None) -> ReachResult:
+    def circle(body: PlaceCircle | PlaceIDsCircle, request: Request, data=Depends(dataset),
+               if_circle_revision: Annotated[str | None, Header()] = None):
         if len(request.headers.getlist("If-Circle-Revision")) > 1:
             raise HTTPException(422, "Repeated circle revision header.")
         if if_circle_revision is not None and if_circle_revision != str(REVISION):
             raise HTTPException(412, "Circle calculation revision differs.")
         if body.offset and "If-Match" not in request.headers:
             raise HTTPException(428, "Continuation requires a quoted US dataset version.")
-        return data.circle(body)
+        result = data.circle(body)
+        if isinstance(body, PlaceIDsCircle):
+            payload = ReachIDs.model_validate(result).model_dump_json().encode()
+            if len(payload) > MAX_RESPONSE_BYTES:
+                raise CircleUnavailable("circle_response_too_large")
+            return Response(payload, media_type="application/json")
+        return result
 
     descriptor_path = "/v1/areas/{area_id}/display-package"
     display_errors = {304: {"description": "Representation unchanged"}, 401: {"description": "Bearer token required"},

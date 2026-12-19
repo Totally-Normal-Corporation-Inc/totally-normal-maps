@@ -32,7 +32,8 @@ from .area_links import LinkPage, load_links
 from .cover_catalogue import CoverCatalogue, load_catalogue
 from .dataset import Dataset
 from .population import Population, Unavailable, metadata as population_metadata, metadata_page as population_page
-from .circle import (CircleIndex, CircleInput, CircleResult, CircleIncomplete, CircleUnavailable,
+from .circle import (CircleIndex, CircleInput, CircleResult, CircleIDsInput, CircleIDsResult,
+                     CircleIncomplete, CircleUnavailable,
                      REVISION as CIRCLE_REVISION, MAX_RESPONSE_BYTES as CIRCLE_RESPONSE_BYTES)
 from .reference import (ReferenceIndex, ReferenceError, Summary, Page, CoverageItem,
                         SourceItem, EditionItem, EvidenceItem)
@@ -808,7 +809,7 @@ def create_app(settings=None):
         data = dataset(request)
         return {'dataset_version': data.version, 'results': [data.lookup(p.longitude, p.latitude, layers=p.layers, editions=p.editions) for p in points.points]}
 
-    @app.post('/v1/lookup/circle', response_model=CircleResult, tags=['Lookup'],
+    @app.post('/v1/lookup/circle', response_model=CircleResult | CircleIDsResult, tags=['Lookup'],
               summary='All active catalogue municipalities intersecting a WGS84 circle (maximum 128 KiB)',
               responses={401: {'description': 'Valid bearer token required'},
                          409: {'description': 'Municipal coverage cannot be established for this circle', 'model': CircleIncomplete},
@@ -817,7 +818,7 @@ def create_app(settings=None):
                          428: {'description': 'Continuation pages require a dataset If-Match precondition'},
                          429: {'description': 'Request limit reached; respect Retry-After'},
                          503: {'description': 'Circle index, computation budget or concurrency slot unavailable'}})
-    def circle_lookup(point: CircleInput, request: Request):
+    def circle_lookup(point: CircleInput | CircleIDsInput, request: Request):
         if any(len(request.headers.getlist(k)) > 1 for k in ('If-Match', 'If-Circle-Revision')):
             raise HTTPException(422, 'Repeated circle precondition header.')
         data = dataset(request)

@@ -304,6 +304,30 @@ class CircleAPITests(unittest.TestCase):
         self.assertEqual((value['status'], value['coverage_complete'], value['total'], value['items'], value['next_offset']),
                          ('complete', True, 0, [], None))
 
+    def test_compact_ids_cover_large_results_and_pin_continuations(self):
+        body = dict(longitude=-75, latitude=45, radius_m=1000, representation='ids')
+        shapes = {f'ca-csd-{i:07}': box(-76, 44, -74, 46) for i in reversed(range(1001))}
+        index = CircleIndex(synthetic(shapes))
+        with patch.object(self.client.app.state, 'circles', index):
+            first = self.client.post(self.path, json=body).raise_for_status()
+            result = first.json()
+            self.assertLess(len(first.content), MAX_RESPONSE_BYTES)
+            self.assertEqual(result['ids'], sorted(shapes)[:1000])
+            self.assertEqual((result['limit'], result['next_offset'], result['total']), (1000, 1000, 1001))
+            self.assertNotIn('items', result)
+            self.assertEqual(result['query'], request(radius=1000).query())
+            self.assertEqual(first.headers['cache-control'], 'no-store')
+            body['offset'] = result['next_offset']
+            self.assertEqual(self.client.post(self.path, json=body).status_code, 428)
+            last = self.client.post(self.path, json=body, headers={'If-Match': f'"{self.digest}"'})
+            self.assertEqual(last.json()['ids'], sorted(shapes)[1000:])
+            self.assertIsNone(last.json()['next_offset'])
+        self.assertEqual(self.post(representation='ids', limit=1001).status_code, 422)
+        self.assertEqual(self.post(representation='unknown').status_code, 422)
+        gap = self.post(longitude=-119.5, latitude=50.5, representation='ids')
+        self.assertEqual(gap.status_code, 409)
+        self.assertNotIn('ids', gap.json())
+
     def test_incomplete_coverage_has_no_success_items_or_total(self):
         response = self.post(longitude=-119.5, latitude=50.5)
         self.assertEqual(response.status_code, 409)
