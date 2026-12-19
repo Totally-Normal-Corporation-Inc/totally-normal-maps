@@ -12,7 +12,13 @@
 <body>
   <header>
     <div><p class="eyebrow">Totally Normal Maps / Geography preview</p><h1>Canada, area by area</h1><p>Explore communities and municipal, federal, provincial and territorial electoral districts.</p></div>
-    <span class="badge">Geography only</span>
+    <div id="finder" role="search">
+      <label for="find-area">Search all of Canada</label>
+      <input id="find-area" type="search" placeholder="City, neighbourhood or district" autocomplete="off"
+             aria-controls="suggestions" aria-describedby="find-status" disabled>
+      <div id="suggestions" hidden></div>
+      <span class="sr-only" id="find-status" role="status"></span>
+    </div>
   </header>
   <section class="summary" aria-label="Dataset summary">
     <div><strong id="area-count">—</strong><span>Municipal-level areas</span></div>

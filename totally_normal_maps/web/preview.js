@@ -340,19 +340,96 @@ function showDetails(row) {
     el("selection").append(line(`${minor ? "Reviewed minor boundary correction" : reviewed ? "Reviewed topology repair" : "Unreviewed repair"} · ${area} · Parts ${row.repair.source_parts} → ${row.repair.candidate_parts} · Holes ${row.repair.source_holes} → ${row.repair.candidate_holes}`, reviewed ? "" : "issue"));
   }
 }
-async function openRow(id) {
+const searchWords = value => normal(value).replace(/[^\p{L}\p{N}]+/gu, " ").trim();
+function setupFinder() {
+  const field = el("find-area"), panel = el("suggestions"), finder = el("finder");
+  const defaults = new Set(electoralEditions().filter(e => e.default).map(e => e.id));
+  const entries = [...data.provinces, ...data.regions, ...data.areas, ...data.city_areas,
+    ...data.electoral_areas.filter(r => defaults.has(r.edition))].map(row => {
+    const parent = row.parent_name || row.authority_name || byId.get(row.region_id)?.name;
+    const context = [row.level === "electoral_district" ? row.layer : null,
+      row.type || "Province / territory", parent, row.code, row.edition_status].filter(Boolean).join(" · ");
+    const terms = [row.name, ...(row.aliases || []), row.name + " " + row.code];
+    if (parent) terms.push(row.name + " " + parent);
+    return {row, context, names: terms.map(searchWords),
+      ids: [row.id, row.source_id].filter(Boolean).map(value => normal(String(value)))};
+  });
+
+  function close() {
+    panel.hidden = true;
+    panel.replaceChildren();
+    el("find-status").textContent = "";
+  }
+  function suggest() {
+    const raw = normal(field.value.trim()), query = searchWords(raw);
+    close();
+    if (!query) return;
+    const buckets = [[], [], []];
+    for (const entry of entries) {
+      const {names, ids} = entry;
+      const rank = ids.includes(raw) || names.includes(query) ? 0 :
+        names.some(name => name.startsWith(query)) ? 1 : names.some(name => name.includes(query)) ? 2 : -1;
+      if (rank >= 0 && buckets[rank].length < 12) buckets[rank].push(entry);
+    }
+    const matches = buckets.flat().slice(0, 12);
+    for (const {row, context} of matches) {
+      const item = button("", () => {
+        field.value = "";
+        close();
+        el("map-layer").value = row.layer && row.level === "electoral_district" ? row.layer : "administrative";
+        el("edition").value = "";
+        openRow(row.id, true);
+        el("map").focus({preventScroll: true});
+      });
+      const title = document.createElement("strong"), detail = document.createElement("small");
+      title.textContent = row.name;
+      detail.textContent = context;
+      item.append(title, detail);
+      item.dataset.areaId = row.id;
+      panel.append(item);
+    }
+    const message = matches.length ? countText(matches.length, "suggestion") : "No matching areas";
+    el("find-status").textContent = message;
+    if (!matches.length) panel.append(line(message));
+    panel.hidden = false;
+  }
+  field.disabled = false;
+  field.addEventListener("input", suggest);
+  field.addEventListener("focus", suggest);
+  finder.addEventListener("focusout", event => {
+    if (event.relatedTarget && !finder.contains(event.relatedTarget)) close();
+  });
+  document.addEventListener("pointerdown", event => {
+    if (!finder.contains(event.target)) close();
+  });
+  finder.addEventListener("keydown", event => {
+    if (event.key === "Escape") { field.focus(); close(); return; }
+    if (event.key === "Enter" && event.target === field) { panel.querySelector("button")?.click(); return; }
+    if (!["ArrowUp", "ArrowDown"].includes(event.key)) return;
+    event.preventDefault();
+    if (panel.hidden) suggest();
+    const items = [field, ...panel.querySelectorAll("button")];
+    const step = event.key === "ArrowDown" ? 1 : -1;
+    items[(items.indexOf(event.target) + step + items.length) % items.length].focus();
+  });
+}
+
+async function openRow(id, jump = false) {
   const row = byId.get(id);
   if (!row) return;
   if (activeFamily() === "municipal" && municipalCoverage()[row.id]) navigate(row.province, "", row.id);
   else if (row.level === "province") navigate(row.id);
   else if (row.level === "region") navigate(row.province, row.id);
-  else if (hasChildren(row)) navigate(row.province, row.region_id || "", row.level === "city_area" ? row.parent_csd_id : row.id, row.level === "city_area" ? row.id : "");
-  else {
-    const parent = {province: row.province, region: row.region_id || "",
+  else if (hasChildren(row)) {
+    const city = row.level === "city_area" ? byId.get(row.parent_csd_id) : row;
+    navigate(row.province, city.region_id || "", city.id, row === city ? "" : row.id);
+  } else {
+    const parent = {province: row.province, region: byId.get(row.parent_csd_id)?.region_id || row.region_id || "",
       city: row.layer === "municipal" ? row.authority_id : row.level === "city_area" ? row.parent_csd_id : "",
       area: row.level === "city_area" ? row.parent_area_id || "" : ""};
-    const refreshed = Object.keys(parent).some(key => parent[key] !== locationState[key]) ?
-      navigate(parent.province, parent.region, parent.city, parent.area) : Promise.resolve();
+    const refreshed = jump || Object.keys(parent).some(key => parent[key] !== locationState[key]) ?
+      navigate(parent.province, parent.region, parent.city, parent.area, !jump || !row.bbox,
+        row.level === "city_area" ? row.scheme || "default" : "") : Promise.resolve();
     const request = ++selectionGeneration;
     await refreshed;
     if (request !== selectionGeneration) return;
@@ -565,7 +642,7 @@ function refresh(fit = false) {
   renderNavigation(); coverageNote(); renderResults();
   return showMap(fit);
 }
-function navigate(province = "", region = "", city = "", area = "", fit = true) {
+function navigate(province = "", region = "", city = "", area = "", fit = true, schemeToShow = "") {
   if (activeFamily() !== "administrative") { region = ""; area = ""; if (activeFamily() !== "municipal") city = ""; }
   if (province && byId.get(province)?.level !== "province") return;
   if (region && (byId.get(region)?.level !== "region" || byId.get(region).province !== province)) return;
@@ -587,6 +664,7 @@ function navigate(province = "", region = "", city = "", area = "", fit = true) 
       el("city-scheme").append(new Option(areaCounts(rows), scheme));
     }
   }
+  if (schemes.length > 1 && schemes.includes(schemeToShow)) el("city-scheme").value = schemeToShow;
   el("province").value = province;
   el("search").value = ""; el("issues-only").checked = false;
   const refreshed = refresh(fit);
@@ -720,6 +798,7 @@ async function start() {
   el("province").addEventListener("change", () => navigate(el("province").value));
   el("more").addEventListener("click", () => { shown += 100; renderResults(); });
   el("back").addEventListener("click", () => locationState.area ? navigate(locationState.province, locationState.region, locationState.city) : locationState.city ? navigate(locationState.province, locationState.region) : navigate(locationState.region ? locationState.province : ""));
+  setupFinder();
   await refresh(true);
 }
 start().catch(error => { el("result-count").textContent = `Catalogue load failed: ${error.message}`; console.error(error); });

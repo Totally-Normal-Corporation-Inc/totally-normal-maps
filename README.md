@@ -96,6 +96,11 @@ curl 'http://127.0.0.1:8000/v1/areas/ca-csd-2481017/children'
 curl 'http://127.0.0.1:8000/v1/lookup?longitude=-75.72&latitude=45.43'
 ```
 
+Use **Search all of Canada** to jump to a named place, sector, alias, source
+identifier or district in a default edition. Use the arrow keys and Enter to
+choose a suggestion. **Search this level** filters the current view, including
+historical districts when their edition is selected.
+
 The standalone map retains country → province → region → municipality → city-area
 navigation, with quartiers/sectors nested under arrondissements where applicable.
 Missing regional levels are skipped without hiding municipalities.
@@ -202,6 +207,10 @@ With a local map running and the optional browser dependencies installed:
 .venv/bin/python tools/check_map_siblings.py --url http://127.0.0.1:9010
 .venv/bin/python tools/check_map_electoral.py --url http://127.0.0.1:9010
 ```
+
+For a standalone offline check with synthetic boundaries and real Leaflet assets,
+run `.venv/bin/python -m tools.check_map_discovery`. Set `MAPS_CHROMIUM` to
+override the default Chromium executable at `/usr/bin/chromium`.
 
 These browser checks use local boundaries and mocked background images; they make
 no requests to map providers.
