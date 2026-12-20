@@ -160,3 +160,28 @@ ZIP was packaged and unpacked with checksum and notice verification under
 Real-data, browser and packaging receipts are under
 `.local/municipal-standby-20260920/` inside this repository. The normal publication
 workflow runs after these changes are merged to clean, synchronized `main`.
+
+## Gatineau cross-layer check · December 2026
+
+Run from the repository root with the three downloaded, checksum-pinned
+publisher files. This command reads full shapes offline and reports only
+counts, edition status, overlap and district codes.
+
+```sh
+python -m tools.check_gatineau_elections --wards qc-2481017-official.geojson \
+  --provincial qc.zip --federal federal.zip
+```
+
+The December 20 check found 19 valid wards, 35 shared-edge pairs and a
+maximum measured overlap below 0.001 m². Each ward interior probe returned
+one Québec and one in-province federal riding. The inventory includes five
+provincial and four federal ridings. Intersections across the Ottawa River
+illustrate why a polygon intersection alone cannot establish jurisdiction.
+
+The [official ward source](https://www.donneesquebec.ca/recherche/dataset/vgat_-1582475471)
+and the [2025 election results](https://www.gatineau.ca/portail/default.aspx?p=guichet_municipal%2Felections_municipales%2Felection_municipale_2025)
+share numbers 1–19. Applicability still requires dated boundary evidence.
+Keep the edition at reference until a review against the [election maps](https://www.electionsquebec.qc.ca/cartes-electorales/municipalites-divisees-en-districts-electoraux/)
+or the applicable bylaw resolves this. Selecting an explicit edition can
+suppress default uncertainty. Consumers assigning current seats must check
+edition status, authority, direct geometry and ambiguity independently.
