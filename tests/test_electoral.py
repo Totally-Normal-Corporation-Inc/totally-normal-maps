@@ -69,6 +69,53 @@ class ElectoralTests(unittest.TestCase):
         self.assertFalse(r['ambiguous'])
         self.assertEqual(len(r['direct_match_ids']), 2)
 
+    def test_directory_uses_default_editions_and_full_same_province_geometry(self):
+        with TestClient(create_app(Settings(dataset=self.release)), base_url="http://127.0.0.1",
+                        client=('127.0.0.1', 12345)) as client:
+            path = '/v1/electoral/municipalities?province_id=ca-qc&layer=provincial&limit=1'
+            first = client.get(path).json()
+            self.assertEqual(first['dataset_version'], self.data.version)
+            self.assertEqual((first['total'], first['next_offset']), (2, 1))
+            continuation = path + '&offset=1'
+            self.assertEqual(client.get(continuation).status_code, 428)
+            self.assertEqual(client.get(continuation, headers={'If-Match': '"old"'}).status_code, 412)
+            version = f'"{first["dataset_version"]}"'
+            self.assertEqual(client.get(continuation, headers=[('If-Match', version)] * 2).status_code, 400)
+            response = client.get(continuation, headers={'If-Match': version})
+            self.assertIn('no-store', response.headers['cache-control'])
+            second = response.json()
+            self.assertIsNone(second['next_offset'])
+            rows = first['items'] + second['items']
+            self.assertEqual({r['id'] for r in rows}, {'ca-qc-current-1', 'ca-qc-current-2'})
+            self.assertTrue(any('ca-csd-2401001' in r['municipality_ids'] for r in rows))
+            self.assertTrue(all(uid.startswith('ca-csd-24') for r in rows for uid in r['municipality_ids']))
+            self.assertEqual(client.get(path.replace('provincial', 'municipal')).status_code, 422)
+            self.assertEqual(client.get(path.replace('limit=1', 'limit=13')).status_code, 422)
+            self.assertEqual(client.get(path.replace('ca-qc', 'ca-zz')).status_code, 404)
+
+    def test_directory_requires_authentication_off_loopback(self):
+        with TestClient(create_app(Settings(dataset=self.release)), base_url="http://localhost",
+                        client=('203.0.113.5', 12345)) as client:
+            self.assertEqual(client.get('/v1/electoral/municipalities?province_id=ca-qc&layer=federal').status_code, 401)
+
+    def test_directory_distinguishes_a_shared_edge_from_a_split_city(self):
+        from shapely.strtree import STRtree
+
+        data = copy.copy(self.data)
+        data.areas = dict(data.areas)
+        data.geometries = dict(data.geometries)
+        data.geometry_ids = ['west', 'ca-qc-mun-14082', 'beyond', 'other_province', 'neighbourhood']
+        for uid in data.geometry_ids:
+            data.areas[uid] = dict(level='city_area' if uid == 'neighbourhood' else 'municipality',
+                                   province_id='ca-on' if uid == 'other_province' else 'ca-qc')
+            data.geometries[uid] = box(-110.5, 49.5, -109.5, 50.5)
+        data.geometries['west'] = box(-110.5, 49.5, -110, 50.5)
+        data.geometries['beyond'] = box(-111.5, 49.5, -111, 50.5)
+        data.tree = STRtree([data.geometries[uid] for uid in data.geometry_ids])
+        page = data.electoral_municipalities('federal', 'ca-qc', 0, 12)
+        self.assertEqual({r['name']: r['municipality_ids'] for r in page['items']},
+                         {'West': ['ca-qc-mun-14082', 'west'], 'East': ['ca-qc-mun-14082']})
+
     def test_national_and_province_browsing(self):
         self.assertEqual(self.data.page(layer='federal', level='electoral_district', within_id='ca')['total'], 2)
         self.assertEqual(self.data.page(layer='provincial', parent_id='ca-qc')['total'], 2)
@@ -124,6 +171,8 @@ class ElectoralTests(unittest.TestCase):
         uid = 'ca-qc-review-1'
         self.assertTrue(review.areas[uid]['display_available'])
         self.assertNotIn(uid, review.geometries)
+        district, = review.electoral_municipalities('provincial', 'ca-qc', 0, 12)['items']
+        self.assertEqual((district['id'], district['municipality_ids']), (uid, []))
         result = review.lookup(-110.5, 50.75, layers=['federal','provincial'])
         self.assertEqual(result['layers']['federal']['status'], 'matched')
         self.assertEqual(result['layers']['provincial']['status'], 'review_required')
