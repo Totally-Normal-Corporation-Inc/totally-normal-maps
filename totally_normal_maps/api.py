@@ -14,7 +14,7 @@ import secrets
 import time
 from typing import Annotated, Literal
 
-from fastapi import Depends, FastAPI, HTTPException, Query, Request
+from fastapi import Depends, FastAPI, Header, HTTPException, Query, Request
 from fastapi.exceptions import RequestValidationError
 from fastapi.responses import FileResponse, JSONResponse, RedirectResponse, Response
 
@@ -274,6 +274,31 @@ class AreaPage(BaseModel):
     limit: int
     next_offset: int | None
     items: list[CatalogueArea]
+
+
+class ElectoralMunicipalities(BaseModel):
+    id: str
+    catalogue_code: str
+    name: str
+    aliases: list[str]
+    province_id: str
+    layer: Literal['federal', 'provincial']
+    edition: str
+    edition_status: str
+    authority: str
+    effective_date: str | None
+    valid_to: str | None
+    assignment_status: str
+    municipality_ids: list[str]
+
+
+class ElectoralMunicipalityPage(BaseModel):
+    dataset_version: str
+    total: int
+    offset: int
+    limit: int
+    next_offset: int | None
+    items: list[ElectoralMunicipalities]
 
 
 class AreaDetail(BaseModel):
@@ -655,6 +680,25 @@ def create_app(settings=None):
                 and (status is None or r['status']==status)]
         return {'dataset_version':data.version,'total':len(rows),'offset':offset,'limit':limit,
                 'next_offset':offset+limit if offset+limit<len(rows) else None,'items':rows[offset:offset+limit]}
+
+    @app.get('/v1/electoral/municipalities', response_model=ElectoralMunicipalityPage, tags=['Areas'],
+             responses={412: {'description': 'The dataset version changed.'},
+                        428: {'description': 'Continuation pages require a dataset If-Match precondition.'}})
+    def electoral_municipalities(request: Request, layer: Literal['federal', 'provincial'],
+                                 province_id: str = Query(..., pattern=r'^ca-[a-z]{2}$'),
+                                 offset: int = Query(0, ge=0, le=10000),
+                                 limit: int = Query(12, ge=1, le=12),
+                                 if_match: str | None = Header(None, alias='If-Match',
+                                     description='Quoted dataset_version, required when offset > 0.')):
+        """Default electoral editions with same-province municipal overlaps."""
+        if len(request.headers.getlist('If-Match')) > 1:
+            raise HTTPException(400, 'Only one dataset version can be selected.')
+        data = dataset(request)
+        if offset and if_match is None:
+            raise HTTPException(428, 'Continuation requires the quoted dataset_version in If-Match.')
+        if data.areas.get(province_id, {}).get('level') != 'province':
+            raise HTTPException(404, 'Unknown province or territory')
+        return data.electoral_municipalities(layer, province_id, offset, limit)
 
     @app.get('/v1/areas', response_model=AreaPage, tags=['Areas'])
     def areas(request: Request, parent_id: str | None = Query(None, max_length=100),

@@ -34,6 +34,7 @@ versioned display assets under `/outdoors/ca/`. These use a separate release pin
 | GET | `/v1/datasets/current/evidence/{id}` | Bounded pages of a detailed evidence node |
 | GET | `/v1/countries` | Available countries (currently Canada) |
 | GET | `/v1/layers` | Geography families, boundary editions and coverage |
+| GET | `/v1/electoral/municipalities` | Candidate municipalities for federal and provincial or territorial districts |
 | GET | `/v1/areas` | Search/filter all area metadata |
 | GET | `/v1/areas/boundaries` | National or scoped display FeatureCollection, filtered by layer/edition |
 | GET | `/v1/areas/{id}` | One area |
@@ -214,6 +215,18 @@ curl -X POST 'http://127.0.0.1:8000/v1/lookup' \
   -H 'Content-Type: application/json' \
   --data '{"longitude":-75.72,"latitude":45.43,"layers":["administrative","federal","provincial"]}'
 ```
+
+`GET /v1/electoral/municipalities?province_id=ca-qc&layer=federal` pages the
+default federal or provincial edition by province or territory. Use `offset`,
+`limit` (1–12) and `next_offset`. For every continuation, send the original
+quoted `dataset_version` in `If-Match`. A missing precondition returns 428.
+On 412, discard the partial list and start over with the current dataset.
+Each district includes its edition, dates, authority, assignment status and
+sorted `municipality_ids`. These include current municipal successors after
+mergers. Treat each ID as an opaque catalogue key. Candidates require positive interior overlap between
+active full boundaries in the same province. Shared borders, display outlines
+and unreviewed repairs cannot add a candidate. Missing geometry can leave gaps.
+Overlaps can include water or small fragments. Use point lookup for addresses.
 
 Area browsing, children and display collections accept repeated `edition` values.
 `within_id` selects descendants of an existing country/province or other area;

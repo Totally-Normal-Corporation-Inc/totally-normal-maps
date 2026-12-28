@@ -412,6 +412,30 @@ class Dataset:
                 'next_offset': offset + limit if offset + limit < len(selected) else None,
                 'items': [self.areas[uid] for uid in selected[offset:offset+limit]]}
 
+    def electoral_municipalities(self, layer, province_id, offset, limit):
+        """Candidate jurisdictions for a directory, never an address assignment."""
+        page = self.page(parent_id=province_id, level='electoral_district',
+                         layer=layer, offset=offset, limit=limit)
+        rows = []
+        for area in page['items']:
+            shape = self.geometries.get(area['id'])
+            cities = []
+            if shape is not None:
+                # Only approved, active full geometry enters the index. Shared
+                # borders and overlaps across a provincial shoreline don't count.
+                for index in self.tree.query(shape):
+                    uid = self.geometry_ids[index]
+                    candidate = self.areas[uid]
+                    if (candidate['level'] == 'municipality'
+                            and candidate['province_id'] == province_id
+                            and shape.relate_pattern(self.geometries[uid], '2********')):
+                        cities.append(uid)
+            row = {k: area[k] for k in ('id', 'name', 'aliases', 'province_id', 'layer',
+                   'edition', 'edition_status', 'authority', 'effective_date', 'valid_to',
+                   'assignment_status', 'catalogue_code')}
+            rows.append(dict(row, municipality_ids=sorted(cities)))
+        return {**page, 'items': rows}
+
     def boundary(self, uid, resolution='display'):
         area = self.areas[uid]
         geometry = self.displays.get(uid) if resolution == 'display' else mapping(self.geometries[uid]) if uid in self.geometries else None
